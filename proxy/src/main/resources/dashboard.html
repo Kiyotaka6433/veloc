@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VeloCache live</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f4f2; --surface: #fcfcfb; --border: #dddcd6; --grid: #e6e5e0;
+    --text: #0b0b0b; --text-2: #52514e; --text-3: #7a7973;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+    --bad: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #111110; --surface: #1a1a19; --border: #34342f; --grid: #2a2a27;
+      --text: #f0efec; --text-2: #c3c2b7; --text-3: #8f8e85;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+      --bad: #e66767;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 14px; margin: 0; font-weight: 600; }
+  .sub { color: var(--text-2); font-size: 12px; }
+  #status { margin-left: auto; font-size: 12px; color: var(--text-2); }
+  #status.down { color: var(--bad); font-weight: 600; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .tile .name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .tile .policy { color: var(--text-3); font-size: 12px; margin: 2px 0 8px; min-height: 17px; }
+  .tile .big { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .tile .label { color: var(--text-2); font-size: 12px; }
+  .tile dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 10px 0 0; font-size: 12px; }
+  .tile dt { color: var(--text-2); }
+  .tile dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; }
+  .chart { margin-bottom: 12px; position: relative; }
+  .chart .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-2); margin-left: auto; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  svg { display: block; width: 100%; height: 190px; }
+  svg text { fill: var(--text-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg .endlabel { fill: var(--text-2); }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+         border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+         display: none; white-space: nowrap; z-index: 2; }
+  .tip div { display: flex; align-items: center; gap: 6px; }
+  .tip b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+  .tip .when { color: var(--text-3); margin-bottom: 2px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-2); font-weight: 600; }
+  .empty { color: var(--text-2); padding: 24px 0; text-align: center; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>VeloCache live</h1>
+    <span class="sub">Each arm is one Redis and one rule for what to store. Same traffic, same memory.</span>
+    <span id="status">connecting…</span>
+  </header>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card chart" id="c-hit">
+    <div class="head"><h2>Object hit ratio</h2><span class="sub">share of requests answered from the cache, last 10 s</span>
+      <div class="legend"></div></div>
+    <svg></svg><div class="tip"></div>
+  </section>
+  <section class="card chart" id="c-store">
+    <div class="head"><h2>Writes to Redis</h2><span class="sub">objects stored per second</span>
+      <div class="legend"></div></div>
+    <svg></svg><div class="tip"></div>
+  </section>
+  <section class="card chart" id="c-origin">
+    <div class="head"><h2>Origin requests</h2><span class="sub">fetches from the origin per second, prefetches included</span>
+      <div class="legend"></div></div>
+    <svg></svg><div class="tip"></div>
+  </section>
+
+  <section class="card">
+    <div class="head" style="margin-bottom:8px"><h2>Totals since the proxy started</h2></div>
+    <div class="scroll"><table id="totals"></table></div>
+  </section>
+
+  <p class="sub" id="hint" style="margin-top:14px"></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var KEEP = 300;          // seconds of history shown
+  var WINDOW = 10;         // seconds the hit ratio is averaged over
+  var COLORS = ["--s1", "--s2", "--s3", "--s4"];
+  var samples = [];        // {t, arms: {name: stats}}
+  var names = [];          // arm names in the order first seen; an arm keeps its colour
+  var hover = null;        // index into samples under the pointer, or null
+
+  function color(name) { return "var(" + COLORS[names.indexOf(name) % COLORS.length] + ")"; }
+  function el(tag, attrs, text) {
+    var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) node.setAttribute(k, attrs[k]);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function html(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function num(v) { return v == null ? "–" : Math.round(v).toLocaleString("en-US"); }
+  function pct(v) { return v == null ? "–" : (100 * v).toFixed(1) + " %"; }
+  function rate(v) { return v == null ? "–" : v.toFixed(v < 10 ? 1 : 0) + " /s"; }
+  function mb(v) { return (v / 1048576).toFixed(1) + " MB"; }
+  // The proxy's internal rule names, in plain words.
+  function rule(policy) {
+    if (policy === "lru") return "store every miss";
+    if (policy === "second-hit") return "store on the second request";
+    var m = /^(tinylfu|learned) a=([\d.]+) t=([\d.]+)$/.exec(policy);
+    if (m) return (m[1] === "learned" ? "learned model" : "frequency rule") + ", size weight " + (+m[2]) + ", threshold " + (+m[3]);
+    return policy;
+  }
+
+  // Difference of a counter between sample i and the sample `back` seconds earlier.
+  function delta(i, name, field, back) {
+    var j = Math.max(0, i - back);
+    if (j === i) return null;
+    var a = samples[j].arms[name], b = samples[i].arms[name];
+    if (!a || !b) return null;
+    return { value: b[field] - a[field], seconds: (samples[i].t - samples[j].t) / 1000 };
+  }
+  function hitRatio(i, name) {
+    var r = delta(i, name, "requests", WINDOW), h = delta(i, name, "hits", WINDOW);
+    return !r || r.value <= 0 ? null : h.value / r.value;
+  }
+  function perSecond(field, back) {
+    return function (i, name) {
+      var d = delta(i, name, field, back || 3);
+      return !d || d.seconds <= 0 ? null : d.value / d.seconds;
+    };
+  }
+
+  var charts = [
+    { id: "c-hit", value: hitRatio, format: pct, fixedMax: null, percent: true },
+    { id: "c-store", value: perSecond("admitted"), format: rate },
+    { id: "c-origin", value: perSecond("originFetches"), format: rate }
+  ];
+
+  function niceMax(v, percent) {
+    if (percent) return Math.min(1, Math.max(0.2, Math.ceil(v * 5) / 5));   // gridlines every 5 %
+    if (v <= 0) return 10;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p;
+    return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  }
+
+  function drawChart(chart) {
+    var root = document.getElementById(chart.id);
+    var svg = root.querySelector("svg"), tip = root.querySelector(".tip");
+    var W = svg.clientWidth || 800, H = 190, L = 44, R = 64, T = 8, B = 22;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.replaceChildren();
+
+    var n = samples.length, series = {}, max = 0;
+    names.forEach(function (name) {
+      series[name] = [];
+      for (var i = 0; i < n; i++) {
+        var v = chart.value(i, name);
+        series[name].push(v);
+        if (v != null && v > max) max = v;
+      }
+    });
+    var top = niceMax(max, chart.percent);
+    var x = function (i) { return L + (W - L - R) * (KEEP - (n - 1 - i)) / KEEP; };
+    var y = function (v) { return T + (H - T - B) * (1 - v / top); };
+
+    for (var g = 0; g <= 4; g++) {
+      var gv = top * g / 4;
+      svg.appendChild(el("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: "var(--grid)", "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end" },
+          chart.percent ? Math.round(gv * 100) + " %" : num(gv)));
+    }
+    [300, 240, 180, 120, 60, 0].forEach(function (ago) {
+      var px = L + (W - L - R) * (KEEP - ago) / KEEP;
+      svg.appendChild(el("text", { x: px, y: H - 6, "text-anchor": ago === 0 ? "end" : "middle" },
+          ago === 0 ? "now" : "-" + ago / 60 + " min"));
+    });
+
+    var ends = [];
+    names.forEach(function (name) {
+      var d = "", pen = false, last = null;
+      series[name].forEach(function (v, i) {
+        if (v == null) { pen = false; return; }
+        d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1);
+        pen = true; last = { i: i, v: v };
+      });
+      if (!d) return;
+      svg.appendChild(el("path", { d: d, fill: "none", stroke: color(name), "stroke-width": 2,
+          "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      if (last.i === n - 1) ends.push({ name: name, v: last.v, y: y(last.v) });
+    });
+    // Direct labels at the line ends, pushed apart so they never overlap.
+    ends.sort(function (a, b) { return a.y - b.y; });
+    for (var e = 1; e < ends.length; e++) ends[e].y = Math.max(ends[e].y, ends[e - 1].y + 13);
+    ends.forEach(function (end) {
+      svg.appendChild(el("circle", { cx: x(n - 1), cy: y(end.v), r: 4, fill: color(end.name),
+          stroke: "var(--surface)", "stroke-width": 2 }));
+      svg.appendChild(el("text", { x: W - R + 8, y: end.y + 4, class: "endlabel" }, end.name));
+    });
+
+    if (hover != null && hover < n) {
+      var hx = x(hover);
+      svg.appendChild(el("line", { x1: hx, x2: hx, y1: T, y2: H - B, stroke: "var(--text-3)", "stroke-width": 1 }));
+      tip.replaceChildren();
+      var ago = Math.round((samples[n - 1].t - samples[hover].t) / 1000);
+      tip.appendChild(html("div", "when", ago === 0 ? "now" : ago + " s ago"));
+      names.forEach(function (name) {
+        var v = series[name][hover];
+        if (v != null) svg.appendChild(el("circle", { cx: hx, cy: y(v), r: 4, fill: color(name),
+            stroke: "var(--surface)", "stroke-width": 2 }));
+        var row = html("div");
+        var sw = html("span", "swatch"); sw.style.background = color(name);
+        row.appendChild(sw); row.appendChild(html("span", null, name)); row.appendChild(html("b", null, chart.format(v)));
+        tip.appendChild(row);
+      });
+      tip.style.display = "block";
+      var left = svg.offsetLeft + hx * (svg.clientWidth / W) + 12;
+      if (left + tip.offsetWidth > root.clientWidth - 8) left -= tip.offsetWidth + 24;
+      tip.style.left = left + "px";
+      tip.style.top = (svg.offsetTop + 10) + "px";
+    } else {
+      tip.style.display = "none";
+    }
+
+    if (!svg.dataset.bound) {
+      svg.dataset.bound = "1";
+      svg.addEventListener("mousemove", function (ev) {
+        var box = svg.getBoundingClientRect(), count = samples.length;
+        var px = (ev.clientX - box.left) * (W / box.width);
+        var i = Math.round(count - 1 - (KEEP - (px - L) * KEEP / (W - L - R)));
+        hover = i >= 0 && i < count ? i : null;
+        render();
+      });
+      svg.addEventListener("mouseleave", function () { hover = null; render(); });
+    }
+
+    var legend = root.querySelector(".legend");
+    legend.replaceChildren();
+    names.forEach(function (name) {
+      var item = html("span"), sw = html("span", "swatch");
+      sw.style.background = color(name);
+      item.appendChild(sw); item.appendChild(html("span", null, name));
+      legend.appendChild(item);
+    });
+  }
+
+  function drawTiles() {
+    var box = document.getElementById("tiles"), i = samples.length - 1;
+    box.replaceChildren();
+    names.forEach(function (name) {
+      var s = samples[i].arms[name];
+      if (!s) return;
+      var tile = html("div", "card tile");
+      var head = html("div", "name"), sw = html("span", "swatch");
+      sw.style.background = color(name);
+      head.appendChild(sw); head.appendChild(html("span", null, name));
+      tile.appendChild(head);
+      tile.appendChild(html("div", "policy", rule(s.policy) + (s.cacheAvailable ? "" : " · Redis unreachable")));
+      tile.appendChild(html("div", "big", pct(hitRatio(i, name))));
+      tile.appendChild(html("div", "label", "object hit ratio, last " + WINDOW + " s"));
+      var dl = html("dl");
+      [["Requests", rate(perSecond("requests")(i, name))],
+       ["Writes to Redis", rate(perSecond("admitted")(i, name))],
+       ["Origin requests", rate(perSecond("originFetches")(i, name))]].forEach(function (pair) {
+        dl.appendChild(html("dt", null, pair[0])); dl.appendChild(html("dd", null, pair[1]));
+      });
+      tile.appendChild(dl);
+      box.appendChild(tile);
+    });
+  }
+
+  function drawTotals() {
+    var table = document.getElementById("totals"), latest = samples[samples.length - 1].arms;
+    var anyPrefetch = names.some(function (n) { return latest[n] && latest[n].prefetchIssued != null; });
+    var anyModel = names.some(function (n) { return latest[n] && latest[n].modelScored != null; });
+    var cols = [
+      ["Arm", function (s, n) { return n; }],
+      ["Requests", function (s) { return num(s.requests); }],
+      ["Object hit ratio", function (s) { return pct(s.requests ? s.hits / s.requests : null); }],
+      ["Byte hit ratio", function (s) { return pct(s.requestBytes ? s.hitBytes / s.requestBytes : null); }],
+      ["Stored", function (s) { return num(s.admitted); }],
+      ["Not stored", function (s) { return num(s.rejected); }],
+      ["Origin requests", function (s) { return num(s.originFetches); }],
+      ["Origin errors", function (s) { return num(s.originErrors); }],
+      ["Redis errors", function (s) { return num(s.cacheErrors); }],
+      ["History memory", function (s) { return mb(s.historyBytes); }]
+    ];
+    if (anyPrefetch) {
+      cols.push(["Prefetches", function (s) { return s.prefetchIssued == null ? "–" : num(s.prefetchIssued); }]);
+      cols.push(["Prefetches used", function (s) { return s.prefetchIssued == null ? "–" : pct(s.prefetchPrecision); }]);
+    }
+    if (anyModel) {
+      cols.push(["Model decisions", function (s) { return s.modelScored == null ? "–" : num(s.modelScored); }]);
+      cols.push(["Model fallbacks", function (s) { return s.modelFallbacks == null ? "–" : num(s.modelFallbacks); }]);
+    }
+    table.replaceChildren();
+    var head = html("tr");
+    cols.forEach(function (c) { head.appendChild(html("th", null, c[0])); });
+    table.appendChild(head);
+    names.forEach(function (name) {
+      if (!latest[name]) return;
+      var row = html("tr");
+      cols.forEach(function (c, k) {
+        var cell = html("td");
+        if (k === 0) { var sw = html("span", "swatch"); sw.style.background = color(name); sw.style.marginRight = "8px"; cell.appendChild(sw); }
+        cell.appendChild(document.createTextNode(c[1](latest[name], name)));
+        row.appendChild(cell);
+      });
+      table.appendChild(row);
+    });
+  }
+
+  function render() {
+    if (!samples.length) return;
+    drawTiles();
+    charts.forEach(drawChart);
+    drawTotals();
+    var idle = names.every(function (n) { var d = delta(samples.length - 1, n, "requests", WINDOW); return !d || d.value === 0; });
+    document.getElementById("hint").textContent = idle
+        ? "No traffic right now. To see the arms diverge, run:  tools demo scan   or   tools demo flash"
+        : "";
+  }
+
+  function poll() {
+    fetch("stats", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (data) {
+      var arms = {};
+      Object.keys(data).forEach(function (k) {
+        if (k.charAt(0) === "_") return;
+        arms[k] = data[k];
+        if (names.indexOf(k) < 0) names.push(k);
+      });
+      var last = samples[samples.length - 1];
+      // Counters going backwards means the proxy was restarted: start the history again.
+      if (last && names.some(function (n) { return arms[n] && last.arms[n] && arms[n].requests < last.arms[n].requests; })) {
+        samples = [];
+      }
+      samples.push({ t: Date.now(), arms: arms });
+      if (samples.length > KEEP + 1) samples.shift();
+      var status = document.getElementById("status");
+      status.className = "";
+      status.textContent = "live · updated every second" + (data._model && data._model.version ? " · model " + data._model.version : "");
+      render();
+    }).catch(function () {
+      var status = document.getElementById("status");
+      status.className = "down";
+      status.textContent = "proxy not answering";
+    });
+  }
+
+  poll();
+  setInterval(poll, 1000);
+  window.addEventListener("resize", render);
+})();
+</script>
+</body>
+</html>

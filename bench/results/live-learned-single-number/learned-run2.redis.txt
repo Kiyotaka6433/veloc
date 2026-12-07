@@ -1,0 +1,7 @@
+total_commands_processed:352130
+evicted_keys:0
+keyspace_hits:62787
+keyspace_misses:236358
+used_memory:27333936
+maxmemory:34608655
+dbsize:52766

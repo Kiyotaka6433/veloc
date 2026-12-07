@@ -1,0 +1,18 @@
+20,000,000 requests, cache 3,669,226,117 bytes, history 184,016 keys
+
+  policy                             |  val obj |  test obj test byte  admitted
+  lru                                |   28.30% |    28.54%    15.10%    100.0%
+  second-hit                         |   39.55% |    39.92%    20.88%     11.5%
+  tinylfu-2                          |   43.64% |    43.81%    23.46%      2.6%
+  oracle-seen                        |   43.40% |    43.93%    24.14%      0.9%
+  oracle-admit                       |   42.98% |    43.05%    24.73%      4.6%
+
+  size-weighted sketch rule
+  tinylfu a=0.75 t=4.0               |   55.09% |    55.99%    14.61%      3.1%
+  tinylfu a=1.0 t=6.0                |   54.65% |    56.12%    13.06%      2.9%
+
+  upload-day00-c01-hits
+  learned a=0.75 t=3.0               |   56.37% |    56.57%    14.72%      8.9%
+  learned a=1.0 t=4.0                |   55.96% |    56.12%    13.39%     15.9%
+  (run stopped here on purpose: it was only needed to confirm that the sketch rule's chosen thresholds do not change
+   when the grid is extended to 32; the learned rows are in evaluate-upload-day00-20m-c01.txt)

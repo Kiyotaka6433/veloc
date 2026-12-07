@@ -1,0 +1,406 @@
+== simulator prediction
+requests=300000
+unique_objects=214445
+working_set_bytes=671201591
+cache_bytes=33560079
+mean_object_bytes=3129
+sim_lru_object_hit=0.1360
+sim_lru_byte_hit=0.0593
+sim_lfu_object_hit=0.1611
+sim_lfu_byte_hit=0.0772
+sim_velo_object_hit=0.1936
+sim_velo_byte_hit=0.0321
+sim_learned_object_hit=0.2290
+sim_learned_byte_hit=0.0317
+== redis arms, maxmemory 34608655 bytes each
+ Container velocache-redis-lfu-1 Recreate 
+ Container velocache-redis-lru-1 Recreate 
+ Container velocache-redis-velo-1 Recreate 
+ Container velocache-redis-velo-1 Recreated 
+ Container velocache-redis-lru-1 Recreated 
+ Container velocache-redis-lfu-1 Recreated 
+ Container velocache-redis-velo-1 Starting 
+ Container velocache-redis-lfu-1 Starting 
+ Container velocache-redis-lru-1 Starting 
+ Container velocache-redis-velo-1 Started 
+ Container velocache-redis-lfu-1 Started 
+ Container velocache-redis-lru-1 Started 
+ Container velocache-redis-lfu-1 Waiting 
+ Container velocache-redis-velo-1 Waiting 
+ Container velocache-redis-lru-1 Waiting 
+ Container velocache-redis-velo-1 Healthy 
+ Container velocache-redis-lru-1 Healthy 
+ Container velocache-redis-lfu-1 Healthy 
+== lru-run1
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lru at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lru",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.2,
+  "object_hit_ratio": 0.1272,
+  "byte_hit_ratio": 0.0519,
+  "origin_offload": 0.1274,
+  "hits": 30538,
+  "misses": 209426,
+  "coalesced": 36,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 4108.37,
+  "latency_ms": {"p50": 27.52, "p95": 38.65, "p99": 79.28, "max": 553.59},
+  "hit_latency_ms": {"p50": 3.03, "p99": 25.69},
+  "miss_latency_ms": {"p50": 27.82, "p99": 85.03}
+}
+== lfu-run1
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lfu at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lfu",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1438,
+  "byte_hit_ratio": 0.0687,
+  "origin_offload": 0.1439,
+  "hits": 34504,
+  "misses": 205468,
+  "coalesced": 28,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 70.81,
+  "latency_ms": {"p50": 27.33, "p95": 34.10, "p99": 62.94, "max": 255.58},
+  "hit_latency_ms": {"p50": 2.99, "p99": 21.37},
+  "miss_latency_ms": {"p50": 27.66, "p99": 68.12}
+}
+== velo-run1
+replaying 300,000 requests to http://127.0.0.1:8080 arm=velo at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "velo",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1923,
+  "byte_hit_ratio": 0.0318,
+  "origin_offload": 0.1923,
+  "hits": 46141,
+  "misses": 193837,
+  "coalesced": 22,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 57.29,
+  "latency_ms": {"p50": 25.00, "p95": 28.92, "p99": 41.46, "max": 207.22},
+  "hit_latency_ms": {"p50": 2.73, "p99": 15.26},
+  "miss_latency_ms": {"p50": 25.52, "p99": 44.36}
+}
+== learned-run1
+replaying 300,000 requests to http://127.0.0.1:8080 arm=learned at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "learned",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.2289,
+  "byte_hit_ratio": 0.0316,
+  "origin_offload": 0.2290,
+  "hits": 54934,
+  "misses": 185047,
+  "coalesced": 19,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 63.45,
+  "latency_ms": {"p50": 25.18, "p95": 28.45, "p99": 31.91, "max": 162.50},
+  "hit_latency_ms": {"p50": 2.48, "p99": 5.19},
+  "miss_latency_ms": {"p50": 25.60, "p99": 32.92}
+}
+== lru-run2
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lru at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lru",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.2,
+  "object_hit_ratio": 0.1276,
+  "byte_hit_ratio": 0.0525,
+  "origin_offload": 0.1278,
+  "hits": 30627,
+  "misses": 209338,
+  "coalesced": 35,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 54.29,
+  "latency_ms": {"p50": 26.31, "p95": 29.83, "p99": 43.51, "max": 172.46},
+  "hit_latency_ms": {"p50": 2.55, "p99": 12.02},
+  "miss_latency_ms": {"p50": 26.50, "p99": 45.27}
+}
+== lfu-run2
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lfu at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lfu",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.2,
+  "object_hit_ratio": 0.1444,
+  "byte_hit_ratio": 0.0617,
+  "origin_offload": 0.1445,
+  "hits": 34659,
+  "misses": 205311,
+  "coalesced": 30,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 55.46,
+  "latency_ms": {"p50": 26.30, "p95": 29.49, "p99": 36.83, "max": 150.40},
+  "hit_latency_ms": {"p50": 2.55, "p99": 8.03},
+  "miss_latency_ms": {"p50": 26.51, "p99": 38.51}
+}
+== velo-run2
+replaying 300,000 requests to http://127.0.0.1:8080 arm=velo at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "velo",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1932,
+  "byte_hit_ratio": 0.0320,
+  "origin_offload": 0.1933,
+  "hits": 46366,
+  "misses": 193614,
+  "coalesced": 20,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 120.39,
+  "latency_ms": {"p50": 24.21, "p95": 27.43, "p99": 30.63, "max": 566.15},
+  "hit_latency_ms": {"p50": 2.44, "p99": 6.72},
+  "miss_latency_ms": {"p50": 25.07, "p99": 31.21}
+}
+== learned-run2
+replaying 300,000 requests to http://127.0.0.1:8080 arm=learned at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "learned",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.2,
+  "object_hit_ratio": 0.2287,
+  "byte_hit_ratio": 0.0316,
+  "origin_offload": 0.2287,
+  "hits": 54878,
+  "misses": 185103,
+  "coalesced": 19,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 47.50,
+  "latency_ms": {"p50": 25.22, "p95": 28.95, "p99": 36.06, "max": 141.16},
+  "hit_latency_ms": {"p50": 2.49, "p99": 8.97},
+  "miss_latency_ms": {"p50": 25.63, "p99": 38.38}
+}
+== lru-run3
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lru at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lru",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.2,
+  "object_hit_ratio": 0.1272,
+  "byte_hit_ratio": 0.0540,
+  "origin_offload": 0.1273,
+  "hits": 30518,
+  "misses": 209450,
+  "coalesced": 32,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 51.41,
+  "latency_ms": {"p50": 26.27, "p95": 29.18, "p99": 34.70, "max": 173.84},
+  "hit_latency_ms": {"p50": 2.53, "p99": 6.96},
+  "miss_latency_ms": {"p50": 26.46, "p99": 35.64}
+}
+== lfu-run3
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lfu at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lfu",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1435,
+  "byte_hit_ratio": 0.0687,
+  "origin_offload": 0.1436,
+  "hits": 34440,
+  "misses": 205531,
+  "coalesced": 29,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 75.49,
+  "latency_ms": {"p50": 26.93, "p95": 38.00, "p99": 82.60, "max": 569.88},
+  "hit_latency_ms": {"p50": 2.90, "p99": 25.90},
+  "miss_latency_ms": {"p50": 27.24, "p99": 88.95}
+}
+== velo-run3
+replaying 300,000 requests to http://127.0.0.1:8080 arm=velo at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "velo",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1934,
+  "byte_hit_ratio": 0.0320,
+  "origin_offload": 0.1935,
+  "hits": 46408,
+  "misses": 193569,
+  "coalesced": 23,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 140.09,
+  "latency_ms": {"p50": 24.62, "p95": 27.47, "p99": 34.31, "max": 175.69},
+  "hit_latency_ms": {"p50": 3.11, "p99": 10.14},
+  "miss_latency_ms": {"p50": 24.87, "p99": 35.93}
+}
+== learned-run3
+replaying 300,000 requests to http://127.0.0.1:8080 arm=learned at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "learned",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.2287,
+  "byte_hit_ratio": 0.0316,
+  "origin_offload": 0.2288,
+  "hits": 54894,
+  "misses": 185087,
+  "coalesced": 19,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 49.43,
+  "latency_ms": {"p50": 25.08, "p95": 28.56, "p99": 35.76, "max": 416.05},
+  "hit_latency_ms": {"p50": 3.13, "p99": 11.38},
+  "miss_latency_ms": {"p50": 25.41, "p99": 37.85}
+}
+== done; results in /c/Users/aryan/OneDrive/Desktop/veloc/bench/results/live

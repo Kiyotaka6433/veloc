@@ -1,0 +1,19 @@
+{
+  "arm": "learned",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.2287,
+  "byte_hit_ratio": 0.0316,
+  "origin_offload": 0.2288,
+  "hits": 54894,
+  "misses": 185087,
+  "coalesced": 19,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 49.43,
+  "latency_ms": {"p50": 25.08, "p95": 28.56, "p99": 35.76, "max": 416.05},
+  "hit_latency_ms": {"p50": 3.13, "p99": 11.38},
+  "miss_latency_ms": {"p50": 25.41, "p99": 37.85}
+}

@@ -1,0 +1,22 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-11-15T22:12:05.695+05:30  INFO 31812 --- [velocache-origin] [           main] io.velocache.origin.OriginApplication    : Starting OriginApplication v0.1.0-SNAPSHOT using Java 26 with PID 31812 (C:\Users\aryan\OneDrive\Desktop\veloc\origin-api\build\libs\origin-api-0.1.0-SNAPSHOT.jar started by aryan in C:\Users\aryan\OneDrive\Desktop\veloc)
+2026-11-15T22:12:05.706+05:30  INFO 31812 --- [velocache-origin] [           main] io.velocache.origin.OriginApplication    : No active profile set, falling back to 1 default profile: "default"
+2026-11-15T22:12:09.669+05:30  INFO 31812 --- [velocache-origin] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8081 (http)
+2026-11-15T22:12:09.706+05:30  INFO 31812 --- [velocache-origin] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-15T22:12:09.706+05:30  INFO 31812 --- [velocache-origin] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-11-15T22:12:09.786+05:30  INFO 31812 --- [velocache-origin] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 3964 ms
+2026-11-15T22:12:11.144+05:30  INFO 31812 --- [velocache-origin] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 1 endpoint beneath base path '/actuator'
+2026-11-15T22:12:11.332+05:30  INFO 31812 --- [velocache-origin] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8081 (http) with context path '/'
+2026-11-15T22:12:11.350+05:30  INFO 31812 --- [velocache-origin] [           main] io.velocache.origin.OriginApplication    : Started OriginApplication in 6.668 seconds (process running for 7.968)
+2026-11-15T22:12:11.737+05:30  INFO 31812 --- [velocache-origin] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-15T22:12:11.739+05:30  INFO 31812 --- [velocache-origin] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-15T22:12:11.742+05:30  INFO 31812 --- [velocache-origin] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 3 ms

@@ -1,0 +1,26 @@
+1,000,000 rows; label mean: train 1.998, val 2.031, test 1.523
+Training until validation scores don't improve for 30 rounds
+[20]	valid_0's poisson: -1.89227
+[40]	valid_0's poisson: -2.20276
+[60]	valid_0's poisson: -2.27549
+[80]	valid_0's poisson: -2.29178
+[100]	valid_0's poisson: -2.29558
+[120]	valid_0's poisson: -2.29663
+[140]	valid_0's poisson: -2.29716
+[160]	valid_0's poisson: -2.29732
+[180]	valid_0's poisson: -2.29742
+[200]	valid_0's poisson: -2.29745
+Did not meet early stopping. Best iteration is:
+[198]	valid_0's poisson: -2.29745
+val_auc                          0.8584
+val_average_precision            0.8313
+val_mean_abs_error               0.5628
+val_second_hit_precision         0.7828
+val_second_hit_recall            0.6135
+test_auc                         0.8699
+test_average_precision           0.8060
+test_mean_abs_error              0.7785
+test_second_hit_precision        0.6880
+test_second_hit_recall           0.6689
+ONNX vs LightGBM, max score difference: 1.15e-05
+wrote ml\models\stale-day1-plus20m\admission.onnx, golden.csv, scores.f32 and metadata.json

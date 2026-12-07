@@ -1,0 +1,125 @@
+== simulator prediction
+requests=300000
+unique_objects=217393
+working_set_bytes=685568671
+cache_bytes=34278433
+mean_object_bytes=3153
+sim_lru_object_hit=0.1333
+sim_lru_byte_hit=0.0463
+sim_lfu_object_hit=0.1553
+sim_lfu_byte_hit=0.0647
+sim_velo_object_hit=0.1674
+sim_velo_byte_hit=0.0194
+== redis arms, maxmemory 35327009 bytes each
+ Container velocache-redis-velo-1 Recreate 
+ Container velocache-redis-lfu-1 Recreate 
+ Container velocache-redis-lru-1 Recreate 
+ Container velocache-redis-velo-1 Recreated 
+ Container velocache-redis-lfu-1 Recreated 
+ Container velocache-redis-lru-1 Recreated 
+ Container velocache-redis-velo-1 Starting 
+ Container velocache-redis-lfu-1 Starting 
+ Container velocache-redis-lru-1 Starting 
+ Container velocache-redis-velo-1 Started 
+ Container velocache-redis-lfu-1 Started 
+ Container velocache-redis-lru-1 Started 
+ Container velocache-redis-lru-1 Waiting 
+ Container velocache-redis-lfu-1 Waiting 
+ Container velocache-redis-velo-1 Waiting 
+ Container velocache-redis-velo-1 Healthy 
+ Container velocache-redis-lfu-1 Healthy 
+ Container velocache-redis-lru-1 Healthy 
+== lru-run1
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lru at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lru",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1256,
+  "byte_hit_ratio": 0.0418,
+  "origin_offload": 0.1257,
+  "hits": 30138,
+  "misses": 209840,
+  "coalesced": 22,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 85.99,
+  "latency_ms": {"p50": 27.16, "p95": 32.64, "p99": 44.28, "max": 307.59},
+  "hit_latency_ms": {"p50": 3.28, "p99": 15.61},
+  "miss_latency_ms": {"p50": 27.30, "p99": 45.44}
+}
+== lfu-run1
+replaying 300,000 requests to http://127.0.0.1:8080 arm=lfu at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "lfu",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1414,
+  "byte_hit_ratio": 0.0514,
+  "origin_offload": 0.1415,
+  "hits": 33943,
+  "misses": 206040,
+  "coalesced": 17,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 39.47,
+  "latency_ms": {"p50": 27.11, "p95": 31.36, "p99": 37.40, "max": 214.47},
+  "hit_latency_ms": {"p50": 3.26, "p99": 9.89},
+  "miss_latency_ms": {"p50": 27.26, "p99": 38.18}
+}
+== velo-run1
+replaying 300,000 requests to http://127.0.0.1:8080 arm=velo at 500/s (first 60,000 are warm-up)
+   10%
+   20%
+   30%
+   40%
+   50%
+   60%
+   70%
+   80%
+   90%
+  100%
+{
+  "arm": "velo",
+  "requests_total": 300000,
+  "requests_measured": 240000,
+  "target_rate": 500,
+  "achieved_rate": 496.3,
+  "object_hit_ratio": 0.1673,
+  "byte_hit_ratio": 0.0194,
+  "origin_offload": 0.1674,
+  "hits": 40161,
+  "misses": 199823,
+  "coalesced": 16,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 43.59,
+  "latency_ms": {"p50": 24.41, "p95": 26.59, "p99": 28.90, "max": 72.83},
+  "hit_latency_ms": {"p50": 2.99, "p99": 6.44},
+  "miss_latency_ms": {"p50": 24.64, "p99": 29.21}
+}
+== done; results in /c/Users/aryan/OneDrive/Desktop/veloc/bench/results/live

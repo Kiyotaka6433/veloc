@@ -1,0 +1,51 @@
+# Journey model: 50000 synthetic sessions, seed 1
+route user /users/{user}
+route user_orders /users/{user}/orders
+capture user_orders order "latestOrderId":(\d+)
+route order /orders/{order}
+capture order sku "sku":(\d+)
+route tracking /orders/{order}/tracking
+route catalog /catalog/{sku}
+min-count 20
+t1 catalog catalog 11545
+t1 catalog end 20836
+t1 order catalog 2484
+t1 order end 2568
+t1 order tracking 25656
+t1 order user_orders 1262
+t1 start catalog 9990
+t1 start user 40010
+t1 tracking catalog 6348
+t1 tracking end 12915
+t1 tracking user_orders 6393
+t1 user catalog 2014
+t1 user end 3997
+t1 user user_orders 33999
+t1 user_orders end 9684
+t1 user_orders order 31970
+t2 catalog catalog catalog 3453
+t2 catalog catalog end 8092
+t2 order catalog catalog 732
+t2 order catalog end 1752
+t2 order tracking catalog 6348
+t2 order tracking end 12915
+t2 order tracking user_orders 6393
+t2 order user_orders end 767
+t2 order user_orders order 495
+t2 start catalog catalog 4911
+t2 start catalog end 5079
+t2 start user catalog 2014
+t2 start user end 3997
+t2 start user user_orders 33999
+t2 tracking catalog catalog 1889
+t2 tracking catalog end 4459
+t2 tracking user_orders end 3866
+t2 tracking user_orders order 2527
+t2 user catalog catalog 560
+t2 user catalog end 1454
+t2 user user_orders end 5051
+t2 user user_orders order 28948
+t2 user_orders order catalog 2484
+t2 user_orders order end 2568
+t2 user_orders order tracking 25656
+t2 user_orders order user_orders 1262

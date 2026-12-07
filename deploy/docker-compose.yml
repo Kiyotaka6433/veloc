@@ -1,0 +1,44 @@
+# Local infrastructure for VeloCache. Everything binds to 127.0.0.1 only.
+#
+#   docker compose -f deploy/docker-compose.yml up -d
+#
+# CACHE_BYTES sets the cache size for every arm (default 64 MB). Set it from the trace's
+# working-set size reported by `tools stats`.
+# The proxy and origin-api run from Gradle or from the benchmark scripts (see README).
+
+name: velocache
+
+x-redis: &redis
+  image: redis:7.4-alpine
+  volumes:
+    - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+  mem_limit: 128m
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 5s
+    timeout: 2s
+    retries: 10
+
+services:
+  # One Redis per arm: arms must never share a memory limit.
+  redis-lru:
+    <<: *redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf",
+              "--maxmemory", "${CACHE_BYTES:-67108864}", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+
+  redis-lfu:
+    <<: *redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf",
+              "--maxmemory", "${CACHE_BYTES:-67108864}", "--maxmemory-policy", "allkeys-lfu"]
+    ports:
+      - "127.0.0.1:6380:6379"
+
+  # Same eviction as redis-lru; the difference is the proxy's admission decision.
+  redis-velo:
+    <<: *redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf",
+              "--maxmemory", "${CACHE_BYTES:-67108864}", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6381:6379"

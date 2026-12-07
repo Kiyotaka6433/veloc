@@ -1,0 +1,26 @@
+5,000,000 rows; label mean: train 8.246, val 8.307, test 7.475
+Training until validation scores don't improve for 30 rounds
+[20]	valid_0's poisson: -11.5379
+[40]	valid_0's poisson: -12.0442
+[60]	valid_0's poisson: -12.1757
+[80]	valid_0's poisson: -12.2131
+[100]	valid_0's poisson: -12.225
+[120]	valid_0's poisson: -12.2297
+[140]	valid_0's poisson: -12.232
+[160]	valid_0's poisson: -12.2332
+[180]	valid_0's poisson: -12.234
+[200]	valid_0's poisson: -12.2349
+Did not meet early stopping. Best iteration is:
+[199]	valid_0's poisson: -12.2349
+val_auc                          0.9145
+val_average_precision            0.9776
+val_mean_abs_error               1.2252
+val_second_hit_precision         0.8783
+val_second_hit_recall            0.8881
+test_auc                         0.8951
+test_average_precision           0.9631
+test_mean_abs_error              1.7834
+test_second_hit_precision        0.8367
+test_second_hit_recall           0.8926
+ONNX vs LightGBM, max score difference: 1.88e-05
+wrote ml\models\twitter-c52-hits\admission.onnx, golden.csv, scores.f32 and metadata.json

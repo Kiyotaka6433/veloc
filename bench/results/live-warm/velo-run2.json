@@ -1,0 +1,19 @@
+{
+  "arm": "velo",
+  "requests_total": 1300000,
+  "requests_measured": 300000,
+  "target_rate": 500,
+  "achieved_rate": 499.1,
+  "object_hit_ratio": 0.2690,
+  "byte_hit_ratio": 0.0571,
+  "origin_offload": 0.2691,
+  "hits": 80712,
+  "misses": 219267,
+  "coalesced": 21,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 126.07,
+  "latency_ms": {"p50": 24.30, "p95": 28.23, "p99": 31.55, "max": 189.60},
+  "hit_latency_ms": {"p50": 2.87, "p99": 5.23},
+  "miss_latency_ms": {"p50": 25.73, "p99": 31.93}
+}

@@ -1,0 +1,15 @@
+{
+  "arm": "lru",
+  "sessions": 6000,
+  "requests": 20229,
+  "seconds": 192.5,
+  "errors": 0,
+  "steps": {
+    "all": {"requests": 20229, "hit_ratio": 0.2230, "p50_ms": 27.23, "p95_ms": 29.98, "p99_ms": 32.11},
+    "user": {"requests": 4761, "hit_ratio": 0.0019, "p50_ms": 27.68, "p95_ms": 30.16, "p99_ms": 32.45},
+    "user_orders": {"requests": 4876, "hit_ratio": 0.1778, "p50_ms": 27.34, "p95_ms": 29.98, "p99_ms": 31.94},
+    "order": {"requests": 3739, "hit_ratio": 0.0062, "p50_ms": 27.55, "p95_ms": 30.29, "p99_ms": 32.65},
+    "tracking": {"requests": 2950, "hit_ratio": 0.0054, "p50_ms": 27.46, "p95_ms": 30.18, "p99_ms": 32.33},
+    "catalog": {"requests": 3903, "hit_ratio": 0.9213, "p50_ms": 3.45, "p95_ms": 28.39, "p99_ms": 30.23}
+  }
+}

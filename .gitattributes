@@ -1,0 +1,11 @@
+# Scripts run by bash (also inside the Linux Docker build) must keep LF line endings,
+# whatever core.autocrlf is set to on the machine that checks them out.
+*.sh     text eol=lf
+gradlew  text eol=lf
+*.py     text eol=lf
+*.bat    text eol=crlf
+
+*.onnx   binary
+*.jpg    binary
+*.png    binary
+*.jar    binary

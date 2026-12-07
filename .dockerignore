@@ -1,0 +1,10 @@
+# Keep the image build context small: traces, models, results and build output stay out.
+data/
+ml/models/
+.venv/
+**/build/
+.gradle/
+bench/results/
+deploy/vm/models/
+deploy/vm/.env
+.git/

@@ -1,0 +1,28 @@
+.gradle/
+build/
+out/
+*.class
+.idea/
+*.iml
+.vscode/
+
+# Traces and generated data are large and reproducible; never commit them.
+data/
+*.tsv
+*.tsv.gz
+*.zst
+
+# Python
+.venv/
+__pycache__/
+mlruns/
+ml/models/
+
+.env
+
+# Output of bench/reproduce.sh; the published results are in bench/results/live and journeys.
+bench/results/reproduce/
+
+# Per-VM settings and copied models (deploy/vm/setup.sh)
+deploy/vm/.env
+deploy/vm/models/

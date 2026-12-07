@@ -1,0 +1,37 @@
+Benchmark                                    (version)    Mode      Cnt      Score   Error  Units
+ScoreBenchmark.fourThreads          upload-scaled-hits  sample  1174105    101.859 ± 1.259  us/op
+ScoreBenchmark.fourThreads:p0.00    upload-scaled-hits  sample              28.384          us/op
+ScoreBenchmark.fourThreads:p0.50    upload-scaled-hits  sample              70.016          us/op
+ScoreBenchmark.fourThreads:p0.90    upload-scaled-hits  sample             131.072          us/op
+ScoreBenchmark.fourThreads:p0.95    upload-scaled-hits  sample             189.440          us/op
+ScoreBenchmark.fourThreads:p0.99    upload-scaled-hits  sample             533.504          us/op
+ScoreBenchmark.fourThreads:p0.999   upload-scaled-hits  sample            3260.416          us/op
+ScoreBenchmark.fourThreads:p0.9999  upload-scaled-hits  sample           21108.451          us/op
+ScoreBenchmark.fourThreads:p1.00    upload-scaled-hits  sample           59441.152          us/op
+ScoreBenchmark.fourThreads                  exp-t30-d3  sample  2115801     56.470 ± 0.288  us/op
+ScoreBenchmark.fourThreads:p0.00            exp-t30-d3  sample              21.088          us/op
+ScoreBenchmark.fourThreads:p0.50            exp-t30-d3  sample              48.192          us/op
+ScoreBenchmark.fourThreads:p0.90            exp-t30-d3  sample              80.384          us/op
+ScoreBenchmark.fourThreads:p0.95            exp-t30-d3  sample             110.080          us/op
+ScoreBenchmark.fourThreads:p0.99            exp-t30-d3  sample             218.880          us/op
+ScoreBenchmark.fourThreads:p0.999           exp-t30-d3  sample             574.464          us/op
+ScoreBenchmark.fourThreads:p0.9999          exp-t30-d3  sample            1311.580          us/op
+ScoreBenchmark.fourThreads:p1.00            exp-t30-d3  sample           36962.304          us/op
+ScoreBenchmark.oneThread            upload-scaled-hits  sample   451496     66.167 ± 0.373  us/op
+ScoreBenchmark.oneThread:p0.00      upload-scaled-hits  sample              24.480          us/op
+ScoreBenchmark.oneThread:p0.50      upload-scaled-hits  sample              52.160          us/op
+ScoreBenchmark.oneThread:p0.90      upload-scaled-hits  sample             103.040          us/op
+ScoreBenchmark.oneThread:p0.95      upload-scaled-hits  sample             134.656          us/op
+ScoreBenchmark.oneThread:p0.99      upload-scaled-hits  sample             287.744          us/op
+ScoreBenchmark.oneThread:p0.999     upload-scaled-hits  sample             808.960          us/op
+ScoreBenchmark.oneThread:p0.9999    upload-scaled-hits  sample            3538.748          us/op
+ScoreBenchmark.oneThread:p1.00      upload-scaled-hits  sample            5562.368          us/op
+ScoreBenchmark.oneThread                    exp-t30-d3  sample   435623     48.755 ± 0.422  us/op
+ScoreBenchmark.oneThread:p0.00              exp-t30-d3  sample              19.872          us/op
+ScoreBenchmark.oneThread:p0.50              exp-t30-d3  sample              37.056          us/op
+ScoreBenchmark.oneThread:p0.90              exp-t30-d3  sample              64.000          us/op
+ScoreBenchmark.oneThread:p0.95              exp-t30-d3  sample              98.688          us/op
+ScoreBenchmark.oneThread:p0.99              exp-t30-d3  sample             262.083          us/op
+ScoreBenchmark.oneThread:p0.999             exp-t30-d3  sample             857.088          us/op
+ScoreBenchmark.oneThread:p0.9999            exp-t30-d3  sample            4487.171          us/op
+ScoreBenchmark.oneThread:p1.00              exp-t30-d3  sample           13860.864          us/op

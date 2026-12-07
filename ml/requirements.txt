@@ -1,0 +1,11 @@
+# Versions are left open until the first successful install; pin them from `pip freeze` then.
+lightgbm
+numpy
+pandas
+scikit-learn
+onnx
+onnxmltools
+onnxruntime
+
+# Optional: experiment tracking. The training script logs to ./mlruns when it is installed.
+# mlflow

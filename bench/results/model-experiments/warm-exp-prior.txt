@@ -1,0 +1,2 @@
+sim_velo_object_hit=0.2888
+sim_learned_object_hit=0.2923

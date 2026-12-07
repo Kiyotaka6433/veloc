@@ -1,0 +1,86 @@
+# VeloCache on one small VM: proxy, one Redis per arm, a synthetic origin, and an optional
+# load generator for the dashboard. Built and started by deploy/vm/setup.sh.
+#
+# Only the proxy is published, on PUBLIC_PORT (default 8080). Redis and the origin are
+# reachable only inside the compose network. Purge and model reload stay disabled unless
+# VELOCACHE_ADMIN_TOKEN is set in deploy/vm/.env.
+
+name: velocache-vm
+
+x-redis: &redis
+  image: redis:7.4-alpine
+  restart: unless-stopped
+  mem_limit: 96m
+  command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory-samples", "10",
+            "--maxmemory", "${CACHE_BYTES:-33554432}", "--maxmemory-policy", "allkeys-lru"]
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 5s
+    retries: 10
+
+services:
+  redis-lru:
+    <<: *redis
+  redis-lfu:
+    <<: *redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory-samples", "10",
+              "--maxmemory", "${CACHE_BYTES:-33554432}", "--maxmemory-policy", "allkeys-lfu"]
+  redis-velo:
+    <<: *redis
+  redis-learned:
+    <<: *redis
+
+  origin:
+    image: velocache:local
+    restart: unless-stopped
+    mem_limit: 320m
+    entrypoint: ["java", "-Xmx192m", "-jar", "/app/origin.jar"]
+    command: ["--origin.latency-ms=25"]
+
+  proxy:
+    image: velocache:local
+    restart: unless-stopped
+    mem_limit: 640m
+    depends_on:
+      redis-lru: {condition: service_healthy}
+      redis-lfu: {condition: service_healthy}
+      redis-velo: {condition: service_healthy}
+      redis-learned: {condition: service_healthy}
+      origin: {condition: service_started}
+    ports:
+      - "${PUBLIC_PORT:-8080}:8080"
+    volumes:
+      - ./models:/app/ml/models:ro
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx384m"
+      VELOCACHE_ADMIN_TOKEN: "${VELOCACHE_ADMIN_TOKEN:-}"
+    entrypoint: ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "/app/proxy.jar"]
+    command:
+      - --velocache.origin-base-url=http://origin:8081
+      - --velocache.cache-bytes=${CACHE_BYTES:-33554432}
+      - --velocache.mean-object-bytes=${MEAN_OBJECT_BYTES:-3129}
+      - --velocache.model-version=${MODEL_VERSION:-}
+      - --velocache.arms.lru.redis-uri=redis://redis-lru:6379
+      - --velocache.arms.lru.policy=always
+      - --velocache.arms.lfu.redis-uri=redis://redis-lfu:6379
+      - --velocache.arms.lfu.policy=always
+      - --velocache.arms.velo.redis-uri=redis://redis-velo:6379
+      - --velocache.arms.velo.policy=sketch
+      - --velocache.arms.velo.threshold=1.5
+      - --velocache.arms.velo.alpha=1
+      - --velocache.arms.learned.redis-uri=redis://redis-learned:6379
+      - --velocache.arms.learned.policy=learned
+      - --velocache.arms.learned.threshold=1.5
+      - --velocache.arms.learned.alpha=0.75
+
+  # Steady synthetic load so the public dashboard shows the arms diverging.
+  # Started only with: docker compose --profile demo up -d
+  demo:
+    image: velocache:local
+    profiles: ["demo"]
+    restart: unless-stopped
+    mem_limit: 256m
+    depends_on: [proxy]
+    environment:
+      JAVA_OPTS: "-Xmx128m"
+    entrypoint: ["/bin/sh", "-c", "while true; do /app/tools/bin/tools demo scan --url http://proxy:8080 --arms lru,lfu,velo,learned --rate 40 --seconds 3600; sleep 5; done"]

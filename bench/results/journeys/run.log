@@ -1,0 +1,13 @@
+ Container velocache-redis-lru-1 Recreate 
+ Container velocache-redis-lru-1 Recreated 
+ Container velocache-redis-lru-1 Starting 
+ Container velocache-redis-lru-1 Started 
+ Container velocache-redis-lru-1 Waiting 
+ Container velocache-redis-lru-1 Healthy 
+== prefetch-off-run1
+== prefetch-on-run1
+== prefetch-off-run2
+== prefetch-on-run2
+== prefetch-off-run3
+== prefetch-on-run3
+== done; results in /c/Users/aryan/OneDrive/Desktop/veloc/bench/results/journeys

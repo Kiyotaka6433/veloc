@@ -1,0 +1,10 @@
+== --threshold 1.5 --alpha 1 --learned-threshold 1.5 --learned-alpha 0.75
+sim_velo_object_hit=0.2802
+sim_velo_byte_hit=0.0535
+sim_learned_object_hit=0.2997
+sim_learned_byte_hit=0.0494
+== --threshold 1.5 --alpha 1.5 --learned-threshold 2 --learned-alpha 1 --redis-cost
+sim_velo_object_hit=0.2796
+sim_velo_byte_hit=0.0495
+sim_learned_object_hit=0.3050
+sim_learned_byte_hit=0.0456

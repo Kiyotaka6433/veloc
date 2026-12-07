@@ -1,0 +1,23 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.2)
+
+2026-11-16T02:36:31.778+05:30  INFO 30372 --- [velocache-proxy] [           main] io.velocache.proxy.ProxyApplication      : Starting ProxyApplication v0.1.0-SNAPSHOT using Java 26 with PID 30372 (C:\Users\aryan\OneDrive\Desktop\veloc\proxy\build\libs\proxy-0.1.0-SNAPSHOT.jar started by aryan in C:\Users\aryan\OneDrive\Desktop\veloc)
+2026-11-16T02:36:31.785+05:30  INFO 30372 --- [velocache-proxy] [           main] io.velocache.proxy.ProxyApplication      : No active profile set, falling back to 1 default profile: "default"
+2026-11-16T02:36:35.026+05:30  INFO 30372 --- [velocache-proxy] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-11-16T02:36:35.065+05:30  INFO 30372 --- [velocache-proxy] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-11-16T02:36:35.066+05:30  INFO 30372 --- [velocache-proxy] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-11-16T02:36:35.158+05:30  INFO 30372 --- [velocache-proxy] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 3228 ms
+2026-11-16T02:36:36.957+05:30  INFO 30372 --- [velocache-proxy] [           main] io.velocache.proxy.ProxyConfiguration    : admission model 'upload-scaled-hits' loaded (reference scores reproduced to 1.81694335932292E-5)
+2026-11-16T02:36:39.195+05:30  INFO 30372 --- [velocache-proxy] [           main] o.s.b.a.e.web.EndpointLinksResolver      : Exposing 2 endpoints beneath base path '/actuator'
+2026-11-16T02:36:39.359+05:30  INFO 30372 --- [velocache-proxy] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/'
+2026-11-16T02:36:39.373+05:30  INFO 30372 --- [velocache-proxy] [           main] io.velocache.proxy.ProxyApplication      : Started ProxyApplication in 8.722 seconds (process running for 9.892)
+2026-11-16T02:36:39.762+05:30  INFO 30372 --- [velocache-proxy] [omcat-handler-0] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-11-16T02:36:39.763+05:30  INFO 30372 --- [velocache-proxy] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-11-16T02:36:39.765+05:30  INFO 30372 --- [velocache-proxy] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 2 ms

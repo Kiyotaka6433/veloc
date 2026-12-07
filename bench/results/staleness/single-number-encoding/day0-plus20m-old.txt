@@ -1,0 +1,13 @@
+requests=300000
+unique_objects=202017
+working_set_bytes=618446479
+cache_bytes=33560079
+mean_object_bytes=3061
+sim_lru_object_hit=0.1736
+sim_lru_byte_hit=0.0665
+sim_lfu_object_hit=0.2058
+sim_lfu_byte_hit=0.0775
+sim_velo_object_hit=0.2400
+sim_velo_byte_hit=0.0518
+sim_learned_object_hit=0.2721
+sim_learned_byte_hit=0.0519
