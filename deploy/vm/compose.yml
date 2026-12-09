@@ -36,23 +36,30 @@ services:
     mem_limit: 320m
     entrypoint: ["java", "-Xmx192m", "-jar", "/app/origin.jar"]
     command: ["--origin.latency-ms=25"]
+    # Ready once its port accepts connections (about 12 s after start).
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 3s
+      retries: 40
 
   proxy:
     image: velocache:local
     restart: unless-stopped
-    mem_limit: 640m
+    # Measured: about 660 MB resident under the demo load (384 MB heap, the rest ONNX
+    # Runtime, Netty buffers and the JIT), so 640m was too tight.
+    mem_limit: 768m
     depends_on:
       redis-lru: {condition: service_healthy}
       redis-lfu: {condition: service_healthy}
       redis-velo: {condition: service_healthy}
       redis-learned: {condition: service_healthy}
-      origin: {condition: service_started}
+      origin: {condition: service_healthy}
     ports:
       - "${PUBLIC_PORT:-8080}:8080"
     volumes:
       - ./models:/app/ml/models:ro
     environment:
-      JAVA_TOOL_OPTIONS: "-Xmx384m"
+      JAVA_TOOL_OPTIONS: "-Xmx384m -XX:MaxDirectMemorySize=64m"
       VELOCACHE_ADMIN_TOKEN: "${VELOCACHE_ADMIN_TOKEN:-}"
     entrypoint: ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "/app/proxy.jar"]
     command:

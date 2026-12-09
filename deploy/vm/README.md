@@ -7,7 +7,8 @@ the public dashboard shows the arms diverging. Only the proxy's port is publishe
 ## What you need
 
 - A Linux VM with **at least 2 GB of memory**, Ubuntu 22.04 or 24.04, x86-64 or Arm. The
-  stack needs about 1.4 GB: proxy 640 MB, origin 320 MB, four Redis at 96 MB, demo 256 MB.
+  container limits add up to about 1.7 GB: proxy 768 MB, origin 320 MB, four Redis at
+  96 MB, demo 256 MB (measured use under the demo load: about 1.2 GB).
   A 1 GB free-tier instance is too small. Oracle Cloud's Always Free Arm instances are large
   enough when capacity is available; any 2 GB VM from another provider also works.
 - Port 8080/tcp (or your `PUBLIC_PORT`) open in the provider's firewall.
@@ -49,10 +50,17 @@ real memory cost charged (docs/results.md section 6): frequency rule α 1, thres
 learned model α 0.75, threshold 1.5. The cache size per arm is 32 MB, the size the
 benchmark used.
 
-## Not verified
+## Tested, and what is not
 
-The compose file validates (`docker compose config`). The image build and the stack itself
-were not run end to end on a VM, because that needs a cloud account. Building the image
+`DEMO=1 bash deploy/vm/setup.sh` was run end to end on the development laptop (Docker
+Desktop 29.9, x86-64). The image builds (222 MB compressed; the first build takes about
+6 minutes, most of it Gradle inside the build stage), the model loads and reproduces its
+reference scores, all four arms serve the demo load with no origin errors, and
+`/admin/purge` answers 403 without the token. Two fixes came out of it: the proxy now
+waits for the origin's port before starting (it used to time out on the first thousand
+requests), and its memory limit went from 640 MB to 768 MB (it reached 656 MB).
+
+Not tested: a real cloud VM, an Arm machine, and running for days. Building the image
 pulls the `eclipse-temurin:25` JDK and JRE images.
 
 ## Stop and remove

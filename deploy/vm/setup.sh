@@ -40,7 +40,6 @@ docker build -f deploy/vm/Dockerfile -t velocache:local .
 profile=()
 [ -n "${DEMO:-}" ] && profile=(--profile demo)
 docker compose -f deploy/vm/compose.yml --env-file "$env_file" "${profile[@]}" up -d --wait redis-lru redis-lfu redis-velo redis-learned origin proxy
-[ -n "${DEMO:-}" ] && docker compose -f deploy/vm/compose.yml --env-file "$env_file" --profile demo up -d demo
 
 port="$(grep '^PUBLIC_PORT=' "$env_file" | cut -d= -f2)"
 for _ in $(seq 1 60); do
@@ -48,5 +47,7 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 curl -sf "http://127.0.0.1:${port}/actuator/health" && echo
+# The demo load starts only once the proxy answers, so it never hits a half-started stack.
+[ -n "${DEMO:-}" ] && docker compose -f deploy/vm/compose.yml --env-file "$env_file" --profile demo up -d demo
 echo "Dashboard: http://<this VM's public address>:${port}/admin/dashboard"
 echo "Open port ${port}/tcp in the cloud provider's firewall (security list) to reach it."

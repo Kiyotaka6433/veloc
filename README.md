@@ -209,7 +209,7 @@ slow compared with the cache. Outside that, it costs hits:
 | `proxy/` | The caching proxy (Spring Boot) |
 | `origin-api/` | The origin service the proxy sits in front of (Spring Boot) |
 | `ml/` | Training (`train_admission.py`) and scoring (`score_features.py`) |
-| `deploy/` | Docker Compose with one Redis per arm; the journey model; a single-VM kit in [deploy/vm](deploy/vm/README.md) (prepared, not yet run on a VM) |
+| `deploy/` | Docker Compose with one Redis per arm; the journey model; a single-VM kit in [deploy/vm](deploy/vm/README.md) (tested end to end locally; not yet on a cloud VM) |
 | `bench/` | `reproduce.sh`, the two benchmark scripts, `staleness.sh`, `run-demo.sh`, summaries, results |
 | `docs/` | [design.md](docs/design.md), [results.md](docs/results.md) |
 
