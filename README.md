@@ -448,3 +448,7 @@ second-hit rule for that request and counts it (`modelFallbacks` in `/admin/stat
 Settings are in `proxy/src/main/resources/application.properties` under `velocache.*`.
 The origin waits 20 ms before every answer (`origin.latency-ms`) so that runs are
 comparable across machines.
+
+## Licence
+
+MIT, see [`LICENSE`](LICENSE).
