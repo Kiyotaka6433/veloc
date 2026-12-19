@@ -8,6 +8,7 @@ proxy against real Redis, and a simulator that predicts the outcome beforehand.
 Built as a solo project in Java 25 (Spring Boot, virtual threads, Lettuce, ONNX Runtime)
 with LightGBM for training. Everything below was measured on one 16 GB laptop.
 
+**[Try the idea in your browser](https://kiyotaka6433.github.io/veloc/demo/)** ·
 [Article: when caching less gives more hits](docs/when-caching-less-gives-more-hits.md)
 
 ## Results in short

@@ -4,6 +4,8 @@ Most caches have one rule for what to store: everything. If it was a miss, fetch
 something old. I replayed real Wikimedia image traffic against Redis to see how good that rule is. On a small cache, it is
 poor: refusing to store most things answered half as many requests again from the cache, with 8 % of the writes.
 
+[Try it in your browser](https://kiyotaka6433.github.io/veloc/demo/): change the traffic and watch either side win.
+
 ## The problem is the object nobody asks for twice
 
 In the slice of traffic I used, 43 % of requests were for objects that were requested exactly once. A crawler walking
