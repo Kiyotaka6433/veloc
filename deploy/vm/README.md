@@ -12,15 +12,13 @@ the public dashboard shows the arms diverging. Only the proxy's port is publishe
   A 1 GB free-tier instance is too small. Oracle Cloud's Always Free Arm instances are large
   enough when capacity is available; any 2 GB VM from another provider also works.
 - Port 8080/tcp (or your `PUBLIC_PORT`) open in the provider's firewall.
-- A trained model directory, which is not in git (`ml/models/` is ignored). Copy for
-  example `ml/models/upload-scaled-hits/` to `deploy/vm/models/upload-scaled-hits/` on the VM.
+- A trained model. `setup.sh` downloads the published one and checks it. To use your own, copy
+  its directory (for example `ml/models/upload-scaled-hits/`) to `deploy/vm/models/` first.
 
 ## Steps
 
 ```bash
-git clone <your fork of this repository> velocache && cd velocache
-mkdir -p deploy/vm/models
-# from your laptop: scp -r ml/models/upload-scaled-hits <vm>:velocache/deploy/vm/models/
+git clone https://github.com/Kiyotaka6433/veloc velocache && cd velocache
 bash deploy/vm/setup.sh          # first run installs Docker; log out, log in, run again
 DEMO=1 bash deploy/vm/setup.sh   # with the steady demo load
 ```

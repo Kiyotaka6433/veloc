@@ -5,8 +5,8 @@
 #   bash deploy/vm/setup.sh                 # proxy, three Redis arms, origin
 #   DEMO=1 bash deploy/vm/setup.sh          # also a steady load for the dashboard
 #
-# Needs: a VM with at least 2 GB of memory, the repository cloned on it, and a trained
-# model directory copied to deploy/vm/models/<version>/ (ml/models is not in git).
+# Needs: a VM with at least 2 GB of memory and the repository cloned on it. If there is no
+# model in deploy/vm/models/<version>/, the published one is downloaded and its checksum checked.
 # Installs Docker from Ubuntu's own packages if it is missing.
 set -euo pipefail
 
@@ -19,6 +19,20 @@ if ! command -v docker >/dev/null; then
   sudo usermod -aG docker "$USER"
   echo "Docker installed. Log out and back in (for the docker group), then run this again."
   exit 0
+fi
+
+mkdir -p deploy/vm/models
+if [ -z "$(ls deploy/vm/models)" ]; then
+  model_url="${MODEL_URL:-https://github.com/Kiyotaka6433/veloc/releases/download/model-2026-11/upload-scaled-hits.tar.gz}"
+  model_sha="${MODEL_SHA256:-895b25d12ad49edb86dd73a5e04d262a092111cb4fdd654ccbf97b733a51b86f}"
+  archive="$(mktemp)"
+  if curl -fsSL "$model_url" -o "$archive" && echo "$model_sha  $archive" | sha256sum -c --quiet -; then
+    tar xzf "$archive" -C deploy/vm/models
+    echo "downloaded the trained model"
+  else
+    echo "could not download the model from $model_url; the learned arm will fall back to second-hit" >&2
+  fi
+  rm -f "$archive"
 fi
 
 env_file=deploy/vm/.env
@@ -34,7 +48,6 @@ if [ ! -f "$env_file" ]; then
   } > "$env_file"
   echo "wrote $env_file (model: ${version:-none, the learned arm falls back to second-hit})"
 fi
-mkdir -p deploy/vm/models
 
 docker build -f deploy/vm/Dockerfile -t velocache:local .
 profile=()
