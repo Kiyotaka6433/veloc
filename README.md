@@ -8,6 +8,8 @@ proxy against real Redis, and a simulator that predicts the outcome beforehand.
 Built as a solo project in Java 25 (Spring Boot, virtual threads, Lettuce, ONNX Runtime)
 with LightGBM for training. Everything below was measured on one 16 GB laptop.
 
+[Article: when caching less gives more hits](docs/when-caching-less-gives-more-hits.md)
+
 ## Results in short
 
 ![Predicted against measured object hit ratio](docs/live-benchmark.svg)

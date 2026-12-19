@@ -19,3 +19,4 @@ jobs:
           java-version: "25"
       - uses: gradle/actions/setup-gradle@v5
       - run: ./gradlew build --no-daemon
+      - run: node docs/demo/sim.test.js

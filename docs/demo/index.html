@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When caching less gives more hits</title>
+<meta name="description" content="Change the traffic and the cache size, and see when storing every miss is a mistake.">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f4f2; --surface: #fcfcfb; --border: #dddcd6; --grid: #e6e5e0;
+    --text: #0b0b0b; --text-2: #52514e; --text-3: #6d6c66; --s1: #2a78d6; --s3: #1baf7a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #111110; --surface: #1a1a19; --border: #34342f; --grid: #2a2a27;
+      --text: #f0efec; --text-2: #c3c2b7; --text-3: #98978e; --s1: #3987e5; --s3: #199e70;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  p { margin: 0 0 16px; color: var(--text-2); max-width: 68ch; }
+  a { color: var(--s1); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button { font: inherit; font-size: 14px; color: var(--text); background: var(--page); border: 1px solid var(--border);
+           border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--text); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; }
+  label { display: block; font-size: 14px; }
+  label output { float: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  input[type=range] { width: 100%; margin: 8px 0 0; accent-color: var(--text-2); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .name { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .big { font-size: 36px; font-weight: 600; line-height: 1.2; }
+  .small { font-size: 14px; color: var(--text-2); }
+  #verdict { font-weight: 600; color: var(--text); margin: 4px 0 12px; }
+  @media (max-width: 600px) { #verdict { min-height: 4.5em; } }
+  .chart { position: relative; }
+  svg { display: block; width: 100%; height: 240px; }
+  svg text { fill: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+  svg .end { fill: var(--text); }
+  #tip { position: absolute; top: 8px; pointer-events: none; display: none; background: var(--surface); border: 1px solid var(--border);
+         border-radius: 6px; padding: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>When caching less gives more hits</h1>
+  <p>A cache normally stores everything it had to fetch. If much of the traffic is for things nobody asks for twice, each of
+    those pushes out something useful. The second cache below stores an object only when it is requested again.</p>
+
+  <div class="card">
+    <div class="presets" id="presets"></div>
+    <div class="controls">
+      <label>Requests for one-off objects <output id="o1"></output>
+        <input type="range" id="oneOffs" min="0" max="70" step="5"></label>
+      <label>Cache size, share of the catalogue <output id="o2"></output>
+        <input type="range" id="size" min="1" max="80" step="1"></label>
+      <label>How uneven popularity is <output id="o3"></output>
+        <input type="range" id="skew" min="0.4" max="1.2" step="0.1"></label>
+    </div>
+  </div>
+
+  <p id="verdict" aria-live="polite"></p>
+
+  <div class="tiles">
+    <div class="card"><div class="name"><span class="swatch" style="background:var(--s1)"></span>Store every miss</div>
+      <div class="big" id="lruHit"></div><div class="small">of requests answered from the cache</div><div class="small" id="lruWrites"></div></div>
+    <div class="card"><div class="name"><span class="swatch" style="background:var(--s3)"></span>Store on the second request</div>
+      <div class="big" id="ruleHit"></div><div class="small">of requests answered from the cache</div><div class="small" id="ruleWrites"></div></div>
+  </div>
+
+  <div class="card chart"><div class="name">Hit ratio as the traffic goes by</div>
+    <svg id="chart" viewBox="0 0 820 240" role="img" aria-label="Hit ratio of both caches over 300,000 requests"></svg><div id="tip"></div></div>
+
+  <p class="small">Made-up traffic: 300,000 requests, 50,000 objects of equal size that come back with Zipf popularity, plus the
+    one-off objects. Both caches start empty and evict the least recently used object. It runs in this page; nothing is sent anywhere.</p>
+  <p class="small">Measured with 300,000 real Wikimedia image requests and real Redis, starting empty: storing every miss answered 12.7&nbsp;% of requests
+    from the cache, a size-aware version of this rule 19.3&nbsp;% with 8&nbsp;% of the writes, and a learned model 22.6&nbsp;%.
+    <a href="https://github.com/Kiyotaka6433/veloc">VeloCache on GitHub</a> has the proxy, the benchmark and every limit of those numbers.</p>
+</main>
+<script src="sim.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const PRESETS = [
+    ["Crawlers and a small cache", { oneOffs: 40, size: 4, skew: 0.8 }],
+    ["Everything comes back", { oneOffs: 0, size: 4, skew: 0.8 }],
+    ["Room for nearly everything", { oneOffs: 0, size: 60, skew: 0.8 }],
+  ];
+  const percent = x => (x * 100).toFixed(1) + " %", H = 240, L = 44, R = 70, T = 12, B = 28;
+  let shown = null, W = 820;
+
+  function settings() { return { oneOffs: +$("oneOffs").value, size: +$("size").value, skew: +$("skew").value }; }
+
+  function labels() {
+    const s = settings();
+    $("o1").textContent = s.oneOffs + " %"; $("o2").textContent = s.size + " %"; $("o3").textContent = s.skew.toFixed(1);
+    document.querySelectorAll("#presets button").forEach((b, i) =>
+      b.setAttribute("aria-pressed", Object.entries(PRESETS[i][1]).every(([k, v]) => s[k] === v)));
+  }
+
+  function run() {
+    const s = settings(), requests = Sim.traffic({ oneOffs: s.oneOffs / 100, skew: s.skew });
+    const capacity = Math.round(Sim.CATALOGUE * s.size / 100);
+    const lru = Sim.simulate(requests, capacity, 1), rule = Sim.simulate(requests, capacity, 2);
+    $("lruHit").textContent = percent(lru.hitRatio); $("ruleHit").textContent = percent(rule.hitRatio);
+    $("lruWrites").textContent = lru.writes.toLocaleString("en") + " writes";
+    $("ruleWrites").textContent = rule.writes.toLocaleString("en") + " writes";
+    const gap = (rule.hitRatio - lru.hitRatio) * 100, fewer = Math.round((1 - rule.writes / lru.writes) * 100);
+    $("verdict").textContent = gap >= 0.5
+      ? `Storing less wins: ${gap.toFixed(1)} points more hits, with ${fewer} % fewer writes.`
+      : gap <= -0.5
+        ? `Storing less loses here: ${(-gap).toFixed(1)} points fewer hits. With so little to protect, every rejected first request is a lost hit.`
+        : `About the same hits, with ${fewer} % fewer writes.`;
+    draw(shown = { lru: lru.windows, rule: rule.windows });
+  }
+
+  function draw({ lru, rule }) {
+    W = $("chart").clientWidth; $("chart").setAttribute("viewBox", `0 0 ${W} ${H}`); leave();
+    const top = Math.ceil(Math.max(...lru, ...rule) * 10 + 0.2) / 10, n = lru.length;
+    const x = i => L + i / (n - 1) * (W - L - R), y = v => H - B - v / top * (H - T - B);
+    const path = v => v.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p).toFixed(1)).join("");
+    let out = "";
+    const step = top > 0.5 ? 0.2 : 0.1;
+    for (let v = 0; v <= top + 1e-9; v += step)
+      out += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)} %</text>`;
+    for (const k of W < 500 ? [0, 150, 300] : [0, 100, 200, 300])
+      out += `<text x="${L + k / 300 * (W - L - R)}" y="${H - 8}" text-anchor="middle">${k ? k + ",000" : "0"}</text>`;
+    let a = y(lru[n - 1]), b = y(rule[n - 1]);
+    if (Math.abs(a - b) < 15) { const mid = (a + b) / 2, up = a < b ? -8 : 8; a = mid + up; b = mid - up; }
+    out += `<path d="${path(lru)}" fill="none" stroke="var(--s1)" stroke-width="2"/><path d="${path(rule)}" fill="none" stroke="var(--s3)" stroke-width="2"/>`
+      + `<text class="end" x="${W - R + 8}" y="${a + 4}">every miss</text><text class="end" x="${W - R + 8}" y="${b + 4}">second</text>`
+      + `<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--text-3)" visibility="hidden"/>`;
+    $("chart").innerHTML = out;
+  }
+
+  $("chart").addEventListener("pointermove", e => {
+    if (!shown) return;
+    const box = $("chart").getBoundingClientRect();
+    const n = shown.lru.length, i = Math.round((e.clientX - box.left - L) / (W - L - R) * (n - 1));
+    if (i < 0 || i >= n) return leave();
+    const at = L + i / (n - 1) * (W - L - R), tip = $("tip");
+    $("cross").setAttribute("x1", at); $("cross").setAttribute("x2", at); $("cross").setAttribute("visibility", "visible");
+    tip.innerHTML = `After ${((i + 1) * Sim.WINDOW).toLocaleString("en")} requests<br>Every miss: ${percent(shown.lru[i])}<br>Second request: ${percent(shown.rule[i])}`;
+    tip.style.display = "block";
+    tip.style.left = (at + tip.offsetWidth + 32 > box.width ? Math.max(0, at - tip.offsetWidth) : at + 32) + "px";
+  });
+  function leave() { $("tip").style.display = "none"; $("cross")?.setAttribute("visibility", "hidden"); }
+  $("chart").addEventListener("pointerleave", leave);
+
+  function apply(s) { for (const [k, v] of Object.entries(s)) $(k).value = v; labels(); run(); }
+  for (const [name, s] of PRESETS) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.onclick = () => apply(s); $("presets").append(b);
+  }
+  for (const id of ["oneOffs", "size", "skew"]) { $(id).addEventListener("input", labels); $(id).addEventListener("change", run); }
+  addEventListener("resize", () => shown && draw(shown));
+  apply(PRESETS[0][1]);
+</script>
+</body>
+</html>
