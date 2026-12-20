@@ -14,6 +14,9 @@
 #   SCORES=                model scores for the slice (ml/score_features.py), for its prediction
 #   ORIGIN_LATENCY_MS=20   fixed wait the origin adds to every request
 #   MAX_OBJECT=1048576     scaled sizes above this are cut to it, in the simulator and live alike
+#   ADAPTIVE=              1 adds an arm, "adaptive": the velo arm's rule, used only while it beats
+#                          storing everything
+#   REDIS_MEMORY=          1 makes the prediction charge Redis's bookkeeping per key
 #   ARMS=                  only these arms, e.g. ARMS=learned (default: all)
 #   WARMUP=0.2             share of the slice replayed before measuring starts
 #   CACHE_BYTES=           a fixed cache size in bytes instead of CACHE_FRACTION
@@ -24,7 +27,7 @@
 #
 # Needs Docker running. For each arm: empty its Redis, start a fresh proxy (so no request
 # history carries over), replay, record Redis and proxy counters, stop the proxy.
-# The learned arm runs against the velo arm's Redis, which is emptied before every run.
+# The learned and adaptive arms run against the velo arm's Redis, which is emptied before every run.
 set -euo pipefail
 
 trace="${1:?usage: run-benchmark.sh <trace.gz> [limit] [rate] [runs]}"
@@ -44,6 +47,9 @@ learned_alpha="${LEARNED_ALPHA:-0}"
 warmup="${WARMUP:-0.2}"
 slice=(--skip "$skip" --limit "$limit" --size-scale "$scale" --max-object "$max_object" --warmup "$warmup")
 cache_size=(--cache "$fraction")
+[ -n "${REDIS_MEMORY:-}" ] && slice+=(--redis-memory)
+plan_extra=()
+[ -n "${ADAPTIVE:-}" ] && plan_extra=(--adaptive)
 [ -n "${CACHE_BYTES:-}" ] && cache_size=(--cache-bytes "$CACHE_BYTES")
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -63,7 +69,7 @@ if [ -n "${SCORES:-}" ]; then
   plan_learned=(--scores "$SCORES" --learned-threshold "$learned_threshold" --learned-alpha "$learned_alpha")
 fi
 JAVA_OPTS=-Xmx3g "$tools" replay-plan "$trace" "${slice[@]}" "${cache_size[@]}" \
-    --threshold "$threshold" --alpha "$alpha" "${plan_learned[@]}" | tee "$out/plan.txt"
+    --threshold "$threshold" --alpha "$alpha" "${plan_learned[@]}" "${plan_extra[@]}" | tee "$out/plan.txt"
 value() { grep "^$1=" "$out/plan.txt" | cut -d= -f2; }
 cache_bytes="$(value cache_bytes)"
 mean_bytes="$(value mean_object_bytes)"
@@ -106,6 +112,14 @@ if [ -n "$model" ]; then
       --velocache.arms.learned.threshold="$learned_threshold" --velocache.arms.learned.alpha="$learned_alpha")
 fi
 
+proxy_adaptive=()
+if [ -n "${ADAPTIVE:-}" ]; then
+  arms+=(adaptive)
+  proxy_adaptive=(--velocache.arms.adaptive.redis-uri=redis://127.0.0.1:6381 --velocache.arms.adaptive.policy=sketch
+      --velocache.arms.adaptive.threshold="$threshold" --velocache.arms.adaptive.alpha="$alpha"
+      --velocache.arms.adaptive.adaptive=true)
+fi
+
 if [ -n "${ARMS:-}" ]; then
   read -r -a arms <<< "$ARMS"
 fi
@@ -114,7 +128,7 @@ for run in $(seq 1 "$runs"); do
   for arm in "${arms[@]}"; do
     name="$arm-run$run"
     redis="redis-$arm"
-    [ "$arm" = learned ] && redis=redis-velo
+    case "$arm" in learned | adaptive) redis=redis-velo ;; esac
     echo "== $name"
     "${compose[@]}" exec -T "$redis" redis-cli flushall > /dev/null
     "${compose[@]}" exec -T "$redis" redis-cli config resetstat > /dev/null
@@ -122,7 +136,7 @@ for run in $(seq 1 "$runs"); do
     java -Xmx512m --enable-native-access=ALL-UNNAMED -jar "$proxy_jar" \
         --velocache.cache-bytes="$cache_bytes" --velocache.mean-object-bytes="$mean_bytes" \
         --velocache.ttl=6h --velocache.redis-connections=8 --velocache.arms.velo.threshold="$threshold" --velocache.arms.velo.alpha="$alpha" \
-        "${proxy_learned[@]}" > "$out/$name.proxy.log" 2>&1 &
+        "${proxy_learned[@]}" "${proxy_adaptive[@]}" > "$out/$name.proxy.log" 2>&1 &
     proxy_pid=$!
     pids+=("$proxy_pid")
     wait_for http://127.0.0.1:8080/actuator/health

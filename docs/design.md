@@ -81,6 +81,24 @@ One interface, used by both the simulator and the proxy:
 and a large one costs a lot, so the bar rises with size. α is a dial: 0 ignores size, 1
 favours small objects strongly. Higher α raises object hit ratio and lowers byte hit ratio.
 
+**Stepping aside.** Whether turning misses away pays depends on how large the cache is for its
+traffic, and no property of the traffic alone says so. An arm with `adaptive: true` tries both
+choices all the time, in miniature (`Adaptive`): two shadow caches of about 4,096 objects, keys
+and sizes only, follow the same hashed sample of keys. One stores every miss, the other asks
+the rule. Scaling the cache down together with the keys keeps the hit ratio about the same
+(Waldspurger et al., "Cache Modeling and Optimization using Miniature Simulations", ATC 2017).
+Real misses are decided by whichever shadow is ahead.
+
+- It starts by storing everything. An empty cache has nothing to protect.
+- Only requests that exactly one shadow would have served count. If the two were equally good,
+  their difference would be a random walk, so the choice changes when the lead passes three
+  standard deviations of one. Older evidence fades, halving every 32,768 sampled requests.
+- The rule is asked once more for each sampled request its shadow misses. That is nothing for
+  the sketch. With a model it is one extra score, and a cache under about 8,000 objects samples
+  every request.
+
+It is off by default, because the published benchmark compares the rules themselves.
+
 **What an object really costs.** Redis counts about 145 bytes of its own bookkeeping per
 key against `maxmemory`, and rounds each value up to the allocator's next size class
 (`RedisMemory`). A 60-byte body costs about 225 bytes. The simulators can charge this

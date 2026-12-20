@@ -1,0 +1,19 @@
+{
+  "arm": "lru",
+  "requests_total": 40000,
+  "requests_measured": 32000,
+  "target_rate": 500,
+  "achieved_rate": 473.2,
+  "object_hit_ratio": 0.1627,
+  "byte_hit_ratio": 0.0813,
+  "origin_offload": 0.1628,
+  "hits": 5207,
+  "misses": 26790,
+  "coalesced": 3,
+  "errors": 0,
+  "size_mismatches": 0,
+  "max_send_lag_ms": 30.55,
+  "latency_ms": {"p50": 27.01, "p95": 46.58, "p99": 111.68, "max": 320.67},
+  "hit_latency_ms": {"p50": 3.21, "p99": 27.04},
+  "miss_latency_ms": {"p50": 27.31, "p99": 123.49}
+}

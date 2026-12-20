@@ -50,6 +50,11 @@ with LightGBM for training. Everything below was measured on one 16 GB laptop.
   of about 250 bytes that mostly come back) admission is not worth it. A model retrained
   there gains 0.4 point over LRU and loses 0.3 to Redis LFU; the Wikimedia model transfers
   without harm and without much help ([results](docs/results.md), section 7).
+- **Knowing when to step aside:** an optional adaptive mode simulates both choices on a sample
+  of keys and falls back to storing everything where that wins. In eleven simulated settings it
+  ended with the better choice every time, at a cost of up to 1.9 points while it made up its
+  mind. Against real Redis: 18.5 % on a small cache, where the rule gets 19.1 % and LRU 12.8 %,
+  and level with LRU where everything fits ([results](docs/results.md), section 8).
 - Model experiments (smaller trees, monotone constraints, size-weighted training, an
   online first-sight feature) found nothing that beats the shipped model; see
   [section 6 of the results](docs/results.md).
@@ -120,7 +125,7 @@ The published setup, about 2.5 hours. Either command downloads the trace if it i
 on the next 300,000, runs the prefetching benchmark, and prints both tables. Output goes
 to `bench/results/reproduce/`.
 
-Unit and integration tests (83; three of them need Docker and are skipped without it):
+Unit and integration tests (89; two of them need Docker and are skipped without it):
 
 ```bash
 ./gradlew build
@@ -173,7 +178,10 @@ slow compared with the cache. Outside that, it costs hits:
   | 100 % | 75.8 % | 66.2 % | 60.4 % |
 
   Somewhere between 10 % and 50 % the sign flips. With everything fitting, admission
-  throws away 10 to 15 points for nothing. Use plain LRU there.
+  throws away 10 to 15 points for nothing. Use plain LRU there, or let the proxy find out:
+  an arm with `adaptive: true` uses its rule only while the rule earns more hits than storing
+  everything. It gave LRU's figure at 25 %, 50 % and 100 %, and the rule's at 1 %. At 10 % it
+  needed time to be sure and got 51.7 % ([results](docs/results.md), section 8).
 - **The origin is about as fast as the cache.** A cache hit through this proxy took about
   4 ms at the median here (about half of that is reaching Redis through Docker Desktop).
   An origin that answers in a few milliseconds gains little from any cache, and nothing
@@ -327,6 +335,7 @@ curl http://localhost:8080/admin/stats
 | Behaviour | Detail |
 |---|---|
 | Arms | One Redis and one admission rule each; nothing is shared between arms |
+| `adaptive: true` on an arm | Its rule is used only while it beats storing every miss; `/admin/stats` shows which one is in charge |
 | Concurrent misses | Any number of requests for one missing key cause one origin fetch |
 | Redis down or slow (> 50 ms) | The request is served from the origin; Redis is retried after 1 s |
 | Origin errors | Passed on to the client and never stored |

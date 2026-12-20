@@ -1,6 +1,6 @@
 # Results
 
-Everything here was measured on one Windows laptop (8 cores, 16 GB) on 2026-11-15 and
+Everything here was measured on one Windows laptop (4 cores, 8 threads, 16 GB) on 2026-11-15 and
 2026-11-16. Offline results come from the simulator; live results come from the proxy in
 front of real Redis 7.4 running in Docker Desktop. The plan, with the reasoning behind
 each step, is in [VELOCACHE_PLAN.md](../VELOCACHE_PLAN.md).
@@ -500,7 +500,63 @@ Model training: 200 trees (early stopping did not trigger), validation AUC 0.91.
 is in `bench/results/twitter-c52/`. The Twitter model and the converted trace are not in
 git (`ml/models/`, `data/`); `bench/twitter_e4.sh` rebuilds both.
 
-## 8. What these results do not cover
+## 8. A rule that steps aside when it loses
+
+Sections 1 and 7 show two places where turning misses away costs hits: a cache that is large
+for its data, and Twitter's traffic. An adaptive arm (`--adaptive` in the simulators,
+`adaptive: true` for an arm of the proxy) wraps any rule and uses it only while it earns more
+hits than storing every miss. It finds out by running both choices in miniature on a sample of
+the keys ([design](design.md#admission-rules)). Its three constants were fixed before the first
+of these runs and not changed afterwards.
+
+Simulated, object hit ratio:
+
+| Trace and cache | Store everything (LRU) | Rule alone | Rule, adaptive | It ended with |
+|---|---|---|---|---|
+| Wikimedia text, 1 % of distinct bytes, frequency rule | 20.7 % | 25.2 % | **25.2 %** | the rule |
+| Same, 10 % | 48.1 % | 53.6 % | 51.7 % | the rule |
+| Same, 25 % | 61.9 % | 60.4 % | **61.9 %** | everything |
+| Same, 50 % | 71.4 % | 60.4 % | **71.4 %** | everything |
+| Same, 100 % | 75.8 % | 60.4 % | **75.8 %** | everything |
+| Wikimedia images, warm, 33.6 MB, frequency rule | 13.0 % | 28.0 % | 27.8 % | the rule |
+| Same, model | 13.0 % | 30.0 % | 29.8 % | the rule |
+| Wikimedia images, warm, everything fits, frequency rule | 54.5 % | 39.7 % | **54.5 %** | everything |
+| Same, model | 54.5 % | 33.6 % | **54.5 %** | everything |
+| Twitter, warm, frequency rule | 64.0 % | 62.4 % | **64.0 %** | everything |
+| Same, model | 64.0 % | 64.4 % | **64.4 %** | the rule |
+
+- **It picked the better of the two in all eleven cases**, and where the rule loses it gives
+  exactly LRU's figure, because it starts by storing everything and never saw a reason to
+  change.
+- **It pays for being careful.** It changes over only when the lead is beyond luck, and the
+  cache then needs time to forget what it stored before. At a 10 % cache on the text trace that
+  cost 1.9 points against using the rule from the start; on images, 0.2.
+- **It chooses between two options, not the best of all.** At a 25 % cache the second-hit rule
+  (64.3 %) beats both of its choices, and on Twitter Redis's LFU eviction (64.6 %) still wins.
+
+**Live, against real Redis.** The benchmark slice from a cold start with the frequency rule
+(α 1, threshold 1.5), and the first 40,000 requests of the same slice with a cache that holds
+all of them:
+
+| Arm | 33.6 MB, 300,000 requests, one run: predicted → measured | Everything fits, 40,000 requests, five runs: predicted → measured (each run) |
+|---|---|---|
+| LRU, store everything | 12.9 % → 12.8 % | 16.6 % → 15.1 % (14.0, 16.2, 13.2, 16.3, 15.9) |
+| Frequency rule | 19.1 % → 19.1 % | 9.7 % → 9.6 % (9.6, 9.4, 9.6, 9.6, 9.6) |
+| Frequency rule, adaptive | 18.1 % → **18.5 %** | 16.6 % → **15.6 %** (16.1, 15.9, 15.8, 15.9, 14.4) |
+
+- On the small cache it changed to the rule once and kept it. Where everything fits it never
+  changed, in any run, and it is level with LRU: the half point between them is smaller than the
+  spread between runs.
+- The low runs (14.0, 13.2 and 14.4 %) are those where Redis stalled. Storing everything sends
+  it fifteen times as many writes as the rule does, and a proxy whose Redis does not answer
+  within 50 ms goes to the origin for a moment. Those runs had a 95th percentile latency of 0.7
+  to 3.2 seconds, against about 50 ms in the others. The simulator knows nothing of such stalls.
+
+Raw output: `bench/results/adaptive/` and `bench/results/adaptive-text-day00.csv`. The text
+rows are `tools simulate data/cache-t-00.gz --sizes 0.01,0.1,0.25,0.5,1`, the others
+`tools replay-plan ... --adaptive` with the settings of sections 6 and 7.
+
+## 9. What these results do not cover
 
 - The learned model's 3.3-point lead is for a cold start; with the cache warm it is
   1.2 points live (section 6). Both are for one cache size on one scaled slice. On the
@@ -514,6 +570,8 @@ git (`ml/models/`, `data/`); `bench/twitter_e4.sh` rebuilds both.
   arms, not with other systems.
 - Prefetching was only tested on generated sessions whose structure the predictor was
   trained on. How well real sessions can be predicted is not measured here.
+- The adaptive rule (section 8) was not tested on real traffic that moves from one regime to
+  the other and back. Only a unit test covers that.
 - Two trace families, one day of Wikimedia and 27 minutes of one Twitter cluster. The
   learned model's gain held on one and nearly vanished on the other (section 7).
 - Single node, synthetic origin latency. The single-VM deploy (E3) is prepared
