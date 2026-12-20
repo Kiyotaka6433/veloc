@@ -1,9 +1,11 @@
 package io.velocache.proxy;
 
+import io.velocache.core.admission.Adaptive;
 import io.velocache.core.admission.AdmissionContext;
 import io.velocache.core.admission.AdmissionPolicy;
 import io.velocache.core.admission.FeatureExtractor;
 import io.velocache.proxy.cache.FailOpenStore;
+import io.velocache.proxy.model.LearnedPolicy;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -24,7 +26,6 @@ public final class Arm {
     // a microsecond, so one lock per arm is enough; no I/O ever happens while it is held.
     private final ReentrantLock historyLock = new ReentrantLock();
     private final FeatureExtractor history;
-    private final AdmissionContext scratch = new AdmissionContext();
     private long sequence;
 
     /** Bumped by every write, so a fetch that overlapped a write is not stored. */
@@ -80,12 +81,7 @@ public final class Arm {
 
     /** Records a request that needs no decision (a hit, or a miss someone else is loading). */
     void observe(long keyHash, int size, int routeClass) {
-        historyLock.lock();
-        try {
-            history.observe(sequence++, keyHash, Math.max(1, size), routeClass, scratch);
-        } finally {
-            historyLock.unlock();
-        }
+        policy.observe(record(keyHash, size, routeClass));
     }
 
     /**
@@ -95,6 +91,12 @@ public final class Arm {
      * score does not make other requests queue.
      */
     boolean observeAndDecide(long keyHash, int size, int routeClass) {
+        AdmissionContext context = record(keyHash, size, routeClass);
+        policy.observe(context);
+        return policy.admit(context);
+    }
+
+    private AdmissionContext record(long keyHash, int size, int routeClass) {
         AdmissionContext context = new AdmissionContext();
         historyLock.lock();
         try {
@@ -102,7 +104,7 @@ public final class Arm {
         } finally {
             historyLock.unlock();
         }
-        return policy.admit(context);
+        return context;
     }
 
     long writeEpoch() {
@@ -119,7 +121,11 @@ public final class Arm {
         long total = requests.sum();
         long hitCount = hits.sum();
         out.put("policy", policy.name());
-        if (policy instanceof io.velocache.proxy.model.LearnedPolicy learned) {
+        if (policy instanceof Adaptive adaptive) {
+            out.put("ruleInCharge", adaptive.asking());
+            out.put("ruleChanges", adaptive.changes());
+        }
+        if ((policy instanceof Adaptive a ? a.rule() : policy) instanceof LearnedPolicy learned) {
             out.put("modelScored", learned.scored());
             out.put("modelFallbacks", learned.fallbacks());
             out.put("modelOverBudget", learned.overBudget());

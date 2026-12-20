@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.velocache.core.admission.Adaptive;
 import io.velocache.core.admission.AdmissionPolicy;
 import io.velocache.core.admission.FeatureExtractor;
 import io.velocache.proxy.Fakes.CountingOrigin;
@@ -30,6 +31,18 @@ class ProxyServiceTest {
     private final Arm velo = arm("velo", veloStore, AdmissionPolicy.secondHit());
     private final ProxyService proxy = new ProxyService(List.of(lru, velo), "lru", origin, 60_000, 1 << 20,
             List.of("png", "jpeg"));
+
+    @Test
+    void anAdaptiveArmStoresEverythingUntilItsRuleHasProvenItself() {
+        MemoryStore store = new MemoryStore();
+        Arm arm = arm("velo", store, new Adaptive(AdmissionPolicy.secondHit(), 4 * 4096 * 1000L, 1000, true));
+        ProxyService adaptive = new ProxyService(List.of(arm), "velo", origin, 60_000, 1 << 20, List.of("png"));
+        assertTrue(adaptive.get(arm, "/obj/1", null).stored());
+        assertEquals(Source.HIT, adaptive.get(arm, "/obj/1", null).source());
+        assertEquals("adaptive second-hit", arm.stats().get("policy"));
+        assertEquals(false, arm.stats().get("ruleInCharge"));
+        assertEquals(0L, arm.stats().get("ruleChanges"));
+    }
 
     private static Arm arm(String name, MemoryStore store, AdmissionPolicy policy) {
         // Retry immediately, so tests can bring the cache back without waiting.

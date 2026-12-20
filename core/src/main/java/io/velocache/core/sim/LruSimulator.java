@@ -82,6 +82,7 @@ public final class LruSimulator {
             int size = trace.size(i);
             boolean measured = i >= warmupRequests;
             features.observe(i, key, size, trace.routeClass(i), c);
+            policy.observe(c);
 
             if (measured) {
                 requests++;

@@ -75,6 +75,8 @@ public record ProxyProperties(
      * @param policy     {@code always}, {@code second-hit}, {@code sketch} or {@code learned}
      * @param threshold  for {@code sketch} and {@code learned}: the score a miss must reach to be stored
      * @param alpha      for {@code sketch} and {@code learned}: size weighting, 0 (ignore size) to 1 (per byte)
+     * @param redisCost  for {@code sketch} and {@code learned}: weigh by cost in Redis memory, not by body size
+     * @param adaptive   use the rule only while it earns more hits than storing every miss would
      * @param prefetch   warm the likely next response of each session (needs {@code velocache.prefetch.model})
      */
     public record ArmProperties(
@@ -83,5 +85,6 @@ public record ProxyProperties(
             @DefaultValue("2") float threshold,
             @DefaultValue("0") double alpha,
             @DefaultValue("false") boolean prefetch,
-            @DefaultValue("false") boolean redisCost) {}
+            @DefaultValue("false") boolean redisCost,
+            @DefaultValue("false") boolean adaptive) {}
 }

@@ -2,6 +2,7 @@ package io.velocache.proxy;
 
 import io.micrometer.core.instrument.FunctionCounter;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.velocache.core.admission.Adaptive;
 import io.velocache.core.admission.AdmissionPolicy;
 import io.velocache.core.admission.HistorySizing;
 import io.velocache.proxy.ProxyProperties.ArmProperties;
@@ -120,7 +121,7 @@ class ProxyConfiguration {
 
     static AdmissionPolicy policy(String armName, ArmProperties arm, ProxyProperties properties, ModelHolder model) {
         long meanObjectBytes = properties.meanObjectBytes();
-        return switch (arm.policy()) {
+        AdmissionPolicy rule = switch (arm.policy()) {
             case "always" -> AdmissionPolicy.always();
             case "second-hit" -> AdmissionPolicy.secondHit();
             case "sketch" -> AdmissionPolicy.sketchDensity(arm.threshold(), arm.alpha(), meanObjectBytes,
@@ -130,6 +131,7 @@ class ProxyConfiguration {
             default -> throw new IllegalStateException("velocache.arms." + armName + ".policy: unknown policy '"
                     + arm.policy() + "' (use always, second-hit, sketch or learned)");
         };
+        return arm.adaptive() ? new Adaptive(rule, properties.cacheBytes(), meanObjectBytes, true) : rule;
     }
 
     private static void register(MeterRegistry registry, Arm arm) {

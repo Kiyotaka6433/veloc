@@ -73,7 +73,8 @@ public final class Main {
                         scores == null ? null : Path.of(scores),
                         Float.parseFloat(option(args, "--learned-threshold", "0.3")),
                         Double.parseDouble(option(args, "--learned-alpha", "0")),
-                        java.util.Arrays.asList(args).contains("--fill-freely"));
+                        java.util.Arrays.asList(args).contains("--fill-freely"),
+                        java.util.Arrays.asList(args).contains("--adaptive"));
                 return;
             }
             String out = option(args, "--out", null);
@@ -130,6 +131,7 @@ public final class Main {
                   tools replay-plan <trace.gz> [--limit N] [--cache 0.01 | --cache-bytes B] [--warmup 0.2] [--threshold 3] [--alpha 0.5]
                                              [--scores s.f32 --learned-threshold 0.3 --learned-alpha 0]
                                              [--fill-freely]  (also: admit every miss until the cache is first full)
+                                             [--adaptive]     (also: each rule, used only while it beats storing everything)
                   tools replay    <trace.gz> [--limit N] [--url http://127.0.0.1:8080] [--arm velo] [--rate 1000]
                                              [--warmup 0.2] [--out result.json]
                   tools journey-train [--sessions 50000] [--seed 1] [--out deploy/journeys.txt]

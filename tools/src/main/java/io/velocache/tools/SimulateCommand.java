@@ -1,5 +1,6 @@
 package io.velocache.tools;
 
+import io.velocache.core.admission.Adaptive;
 import io.velocache.core.admission.AdmissionPolicy;
 import io.velocache.core.admission.FeatureExtractor;
 import io.velocache.core.admission.HistorySizing;
@@ -60,11 +61,12 @@ final class SimulateCommand {
                     AdmissionPolicy.always(),
                     AdmissionPolicy.secondHit(),
                     AdmissionPolicy.sketchThreshold(2),
+                    new Adaptive(AdmissionPolicy.sketchThreshold(2), capacity, meanSize, false),
                     AdmissionPolicy.oracle(distance, capacity));
 
             System.out.printf(Locale.ROOT, "%ncache = %s%% of working set (%,d bytes)%n",
                     java.math.BigDecimal.valueOf(fraction * 100).stripTrailingZeros().toPlainString(), capacity);
-            System.out.printf("  %-14s %10s %10s %10s %12s%n", "policy", "obj hit", "byte hit", "admitted", "evictions");
+            System.out.printf("  %-20s %10s %10s %10s %12s%n", "policy", "obj hit", "byte hit", "admitted", "evictions");
             for (AdmissionPolicy policy : policies) {
                 FeatureExtractor features = sizing.newExtractor();
                 metadataBytes = features.memoryBytes();
@@ -97,7 +99,7 @@ final class SimulateCommand {
     }
 
     private static void print(SimResult r) {
-        System.out.printf(Locale.ROOT, "  %-14s %9.2f%% %9.2f%% %9.1f%% %,12d%n", r.policy(),
+        System.out.printf(Locale.ROOT, "  %-20s %9.2f%% %9.2f%% %9.1f%% %,12d%n", r.policy(),
                 100 * r.objectHitRatio(), 100 * r.byteHitRatio(), 100 * r.admitRatio(), r.evictions());
     }
 }

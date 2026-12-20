@@ -1,5 +1,6 @@
 package io.velocache.tools;
 
+import io.velocache.core.admission.Adaptive;
 import io.velocache.core.admission.AdmissionPolicy;
 import io.velocache.core.admission.HistorySizing;
 import io.velocache.core.sim.LruSimulator;
@@ -49,7 +50,8 @@ final class ReplayCommand {
      */
     static void plan(TraceSlice.Loaded loaded, double cacheFraction, long cacheBytes, double warmupFraction,
             float threshold,
-            double alpha, Path scores, float learnedThreshold, double learnedAlpha, boolean fillFreely)
+            double alpha, Path scores, float learnedThreshold, double learnedAlpha, boolean fillFreely,
+            boolean adaptive)
             throws IOException {
         TraceBuffer trace = loaded.trace();
         int warmup = (int) (trace.length() * warmupFraction);
@@ -83,6 +85,14 @@ final class ReplayCommand {
             System.out.printf(Locale.ROOT, "sim_learned_byte_hit=%.4f%n", learned.byteHitRatio());
         }
 
+        if (adaptive) {
+            printAdaptive("velo", trace, AdmissionPolicy.sketchDensity(threshold, alpha, meanSize, RedisFlags.redisCost),
+                    capacity, meanSize, sizing, warmup);
+            if (scores != null) {
+                printAdaptive("learned", trace, AdmissionPolicy.densityScores(EvaluateCommand.readScores(scores, trace.length()),
+                        learnedThreshold, learnedAlpha, meanSize, RedisFlags.redisCost), capacity, meanSize, sizing, warmup);
+            }
+        }
         if (!fillFreely) {
             return;
         }
@@ -99,6 +109,17 @@ final class ReplayCommand {
             System.out.printf(Locale.ROOT, "sim_learned_fill_object_hit=%.4f%n", learnedFill.objectHitRatio());
             System.out.printf(Locale.ROOT, "sim_learned_fill_byte_hit=%.4f%n", learnedFill.byteHitRatio());
         }
+    }
+
+    /** The same rule, used only while it earns more hits than storing everything ({@link Adaptive}). */
+    private static void printAdaptive(String arm, TraceBuffer trace, AdmissionPolicy rule, long capacity, long meanSize,
+            HistorySizing sizing, int warmup) {
+        Adaptive policy = new Adaptive(rule, capacity, meanSize, RedisFlags.redisMemory);
+        SimResult r = RedisFlags.lru(capacity).run(trace, policy, sizing.newExtractor(), warmup);
+        System.out.printf(Locale.ROOT, "sim_%s_adaptive_object_hit=%.4f%n", arm, r.objectHitRatio());
+        System.out.printf(Locale.ROOT, "sim_%s_adaptive_byte_hit=%.4f%n", arm, r.byteHitRatio());
+        System.out.printf(Locale.ROOT, "sim_%s_adaptive_changes=%d%n", arm, policy.changes());
+        System.out.printf(Locale.ROOT, "sim_%s_adaptive_ends=%s%n", arm, policy.asking() ? "rule" : "everything");
     }
 
     private static final byte HIT = 0, MISS = 1, COALESCED = 2, ERROR = 3;

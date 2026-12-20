@@ -5,6 +5,12 @@ public interface AdmissionPolicy {
 
     boolean admit(AdmissionContext c);
 
+    /**
+     * Told of every request, hit or miss, before the cache is asked. Only rules that learn from
+     * the traffic need it ({@link Adaptive}).
+     */
+    default void observe(AdmissionContext c) {}
+
     String name();
 
     /** Stores every miss. With LRU eviction this is plain LRU. */
