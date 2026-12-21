@@ -556,7 +556,53 @@ Raw output: `bench/results/adaptive/` and `bench/results/adaptive-text-day00.csv
 rows are `tools simulate data/cache-t-00.gz --sizes 0.01,0.1,0.25,0.5,1`, the others
 `tools replay-plan ... --adaptive` with the settings of sections 6 and 7.
 
-## 9. What these results do not cover
+## 9. Traffic nothing here was tuned on
+
+The settings and the model were made on Wikimedia images. This section runs them, exactly as
+shipped, on four public traces from other systems ([libCacheSim's
+collection](https://github.com/cacheMon/cache_dataset)): photo downloads at Tencent, Meta's
+key-value cache, Meta's CDN and the disk of one virtual machine (CloudPhysics). Nothing was
+retrained or adjusted, before or after seeing the results. Of the first 3,000,000 requests of
+each trace, two thirds only fill the cache and the last 1,000,000 are measured. Simulated, with
+Redis's real memory cost. Cache sizes are a share of all distinct bytes.
+
+Object hit ratio:
+
+| Trace and cache | LRU | Redis LFU | Frequency rule | Wikimedia model | Rule, adaptive | Model, adaptive |
+|---|---|---|---|---|---|---|
+| Tencent photos, 5 % | 19.4 % | 20.0 % | **24.0 %** | 23.5 % | 22.2 % | 21.0 % |
+| Tencent photos, 1 % | 9.7 % | 12.3 % | 16.7 % | **16.8 %** | 16.6 % | 16.7 % |
+| Meta key-value, 5 % | 68.9 % | 70.9 % | 73.5 % | **74.4 %** | 73.4 % | 74.3 % |
+| Meta key-value, 1 % | 61.2 % | 63.2 % | 63.1 % | **63.7 %** | 63.1 % | 63.7 % |
+| CloudPhysics disk, 5 % | 15.0 % | 14.4 % | 35.7 % | **36.7 %** | 32.9 % | 34.0 % |
+| CloudPhysics disk, 1 % | 11.2 % | 11.4 % | 19.3 % | **21.1 %** | 20.3 % | 20.7 % |
+| Meta CDN, 5 % | **54.9 %** | 54.5 % | 43.8 % | 48.8 % | **54.9 %** | **54.9 %** |
+| Meta CDN, 1 % | 41.2 % | **50.4 %** | 41.6 % | 45.0 % | 41.2 % | 41.2 % |
+
+- **On three of the four systems the rule and the model carry over**, with 2 to 22 points over LRU.
+  The largest gain is on disk traffic, where scans read many blocks once.
+- **On Meta's CDN at 5 % they lose 6 to 11 points.** The adaptive arm noticed and stored
+  everything, which gave LRU's figure.
+- **The adaptive arm has a price.** On Tencent's photos at 5 % it changed late and kept only 1.6
+  of the model's 4.1 points. On the CDN at 1 % it stayed with storing everything and missed 3.8
+  points the model would have won.
+- **Redis's own LFU is the one to beat in two places.** On the CDN at 1 % it is 5.4 points ahead of
+  the model, and on key-value at 1 % it is level with the rule. LRU alone would be too easy a
+  comparison there.
+- **Byte hit ratio falls on most of them**, because the settings favour small objects. The model
+  against LRU at 5 %: Tencent 17.4 % against 20.6 %, key-value 43.8 % against 55.7 %, disk 8.6 %
+  against 4.0 %, CDN 2.5 % against 95.4 %. Where bytes are what you pay for, α has to be 0 or
+  close to it.
+- The model's lead over the plain rule is −0.5 to 1.8 points outside the CDN. Most of the gain is
+  the rule's, as on Wikimedia.
+
+The start of a trace is not the whole trace: 3,000,000 requests are 12 to 13 minutes at Tencent and
+in Meta's key-value cache, 13 hours on the CDN and 6 days on the disk. The two shortest say
+nothing about how the settings hold up over a day.
+
+Raw output: `bench/results/unseen/`. `bash bench/unseen.sh` downloads the traces and repeats it.
+
+## 10. What these results do not cover
 
 - The learned model's 3.3-point lead is for a cold start; with the cache warm it is
   1.2 points live (section 6). Both are for one cache size on one scaled slice. On the
@@ -572,7 +618,8 @@ rows are `tools simulate data/cache-t-00.gz --sizes 0.01,0.1,0.25,0.5,1`, the ot
   trained on. How well real sessions can be predicted is not measured here.
 - The adaptive rule (section 8) was not tested on real traffic that moves from one regime to
   the other and back. Only a unit test covers that.
-- Two trace families, one day of Wikimedia and 27 minutes of one Twitter cluster. The
-  learned model's gain held on one and nearly vanished on the other (section 7).
+- Only Wikimedia's traffic was replayed live, and for one day. The other five systems were
+  simulated, over minutes to days (sections 7 and 9). The learned model's gain held on most and
+  vanished on Twitter and on Meta's CDN.
 - Single node, synthetic origin latency. The single-VM deploy (E3) is prepared
   (`deploy/vm/`) but has not been run on a cloud VM.

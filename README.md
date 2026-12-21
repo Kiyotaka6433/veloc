@@ -1,9 +1,20 @@
 # VeloCache
 
-A caching reverse proxy that decides **which cache misses are worth storing** (with a
-frequency rule and with a learned model), and can **fetch a session's next request before
-it arrives**. It comes with a benchmark that replays real Wikimedia traffic through the
-proxy against real Redis, and a simulator that predicts the outcome beforehand.
+**Gets more out of a cache by storing less in it.** Websites keep copies of popular files in memory
+so they don't have to fetch them again. Most caches keep everything they fetch, so files nobody asks
+for twice push out the ones people want. VeloCache decides what is worth keeping. On real Wikimedia
+image traffic it answered 22.6 % of requests from memory where Redis with LRU answered 12.7 %, with a
+fifth of the writes.
+
+![Two caches get the same requests. The one that chooses what to store ends with more hits](docs/demo.gif)
+
+*A recording of the [demo page](https://kiyotaka6433.github.io/veloc/demo/). It simulates both caches in
+the browser on made-up traffic; the measurements on real traffic are below.*
+
+It is a caching reverse proxy that decides **which cache misses are worth storing** (with a frequency
+rule and with a learned model), and can **fetch a session's next request before it arrives**. It comes
+with a benchmark that replays the traffic through the proxy against real Redis, and a simulator that
+predicts the outcome beforehand.
 
 Built as a solo project in Java 25 (Spring Boot, virtual threads, Lettuce, ONNX Runtime)
 with LightGBM for training. Everything below was measured on one 16 GB laptop.
@@ -50,6 +61,10 @@ with LightGBM for training. Everything below was measured on one 16 GB laptop.
   of about 250 bytes that mostly come back) admission is not worth it. A model retrained
   there gains 0.4 point over LRU and loses 0.3 to Redis LFU; the Wikimedia model transfers
   without harm and without much help ([results](docs/results.md), section 7).
+- **Four systems it was never tuned on** (photos at Tencent, Meta's key-value cache and CDN, a virtual
+  machine's disk), simulated with the shipped settings and model: 2 to 22 points above LRU on
+  three of them. On Meta's CDN at the larger cache size it loses 6 to 11 points, and the adaptive
+  mode below avoids that ([results](docs/results.md), section 9).
 - **Knowing when to step aside:** an optional adaptive mode simulates both choices on a sample
   of keys and falls back to storing everything where that wins. In eleven simulated settings it
   ended with the better choice every time, at a cost of up to 1.9 points while it made up its
@@ -203,9 +218,9 @@ slow compared with the cache. Outside that, it costs hits:
   separately.
 - **Admission only.** Eviction is left to Redis. A learned eviction policy is a different
   project.
-- **Two trace families, short spans.** Wikimedia over two days (no staleness a day
-  later; [results](docs/results.md), section 4) and 27 minutes of one Twitter cluster,
-  simulated only. Weeks were not tested.
+- **Live on one trace family only.** Wikimedia over two days (no staleness a day
+  later; [results](docs/results.md), section 4). Five other systems were simulated only, over
+  minutes to days (sections 7 and 9). Weeks were not tested.
 - **Scaled object sizes** in the live benchmark (1/16, capped at 1 MB) so the cache fits
   in a laptop's Redis.
 - **Synthetic sessions** for prefetching, and a synthetic fixed origin latency.
