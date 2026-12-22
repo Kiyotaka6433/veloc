@@ -534,6 +534,23 @@ Simulated, object hit ratio:
 - **It chooses between two options, not the best of all.** At a 25 % cache the second-hit rule
   (64.3 %) beats both of its choices, and on Twitter Redis's LFU eviction (64.6 %) still wins.
 
+**Deciding sooner: tried, and not kept (22 December).** At a 10 % cache it changes to the rule only
+after 4.1 of 9.8 million requests. Two changes were tried, chosen on this text trace and then checked
+on the four traces of section 9:
+
+| | Text, 10 % | Tencent photos, 5 % | CloudPhysics disk, 1 % | Others |
+|---|---|---|---|---|
+| As shipped | 51.7 % | 22.2 % | 20.3 % (13 changes) | |
+| Shadows of 65,536 objects instead of 4,096 | 52.0 % | not run | not run | |
+| Earlier hits fade 8 times faster | 53.0 % | 23.4 % | **10.3 %** (61 changes) | within 0.1 point |
+
+- **A larger sample hardly helps.** The lead was real long before, but it was outweighed by the time
+  when the cache was still filling and storing everything was the better choice.
+- **Forgetting faster helps where the traffic settles, and is a disaster where it doesn't.** On the disk
+  trace the choice flipped 61 times, and every flip makes the cache forget what it had learned. One
+  trace like that is enough to keep the old setting. Measured with a temporary change of the constants;
+  the code is unchanged.
+
 **Live, against real Redis.** The benchmark slice from a cold start with the frequency rule
 (α 1, threshold 1.5), and the first 40,000 requests of the same slice with a cache that holds
 all of them:
