@@ -17,7 +17,9 @@ import java.util.Map;
  *
  * Every miss of the real cache is then decided by whichever shadow is ahead. It starts by
  * storing everything, since an empty cache has nothing to protect, and changes only when the
- * lead is larger than luck would explain.
+ * lead is larger than luck would explain. The lead is counted from the moment the shadows are
+ * full: while they fill, storing everything cannot lose, and those requests would only delay
+ * the change.
  *
  * One instance belongs to one cache. Thread-safe; a rule that is slow to ask, such as a model,
  * is asked once more for each sampled request the second shadow misses.
@@ -90,8 +92,11 @@ public final class Adaptive implements AdmissionPolicy {
         synchronized (this) {
             boolean hitEverything = everything.touch(c.key);
             boolean hitRuled = ruled.touch(c.key);
-            if (!hitEverything) {
-                everything.store(c.key, cost);
+            if (!hitEverything && everything.store(c.key, cost)) {
+                // The shadow that stores everything is full for the first time. Until now storing
+                // everything could not lose, so what was counted says nothing about the full cache.
+                disagreements = 0;
+                lead = 0;
             }
             if (!hitRuled && rule.admit(c)) {
                 ruled.store(c.key, cost);
@@ -129,17 +134,27 @@ public final class Adaptive implements AdmissionPolicy {
             return costs.get(key) != null;
         }
 
-        void store(long key, long cost) {
+        private boolean full;
+
+        /** Stores the key; true the first time that pushes something else out. */
+        boolean store(long key, long cost) {
             if (cost > capacity) {
-                return;
+                return false;
             }
             costs.put(key, cost);
             used += cost;
             Iterator<Long> oldest = costs.values().iterator();
+            boolean evicted = false;
             while (used > capacity) {
                 used -= oldest.next();
                 oldest.remove();
+                evicted = true;
             }
+            if (evicted && !full) {
+                full = true;
+                return true;
+            }
+            return false;
         }
     }
 }

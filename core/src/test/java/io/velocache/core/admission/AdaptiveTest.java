@@ -114,4 +114,21 @@ class AdaptiveTest {
         assertTrue(policy.asking());
         assertEquals(rule, both, 0.01);
     }
+
+    /** Without it, the requests that filled the cache counted for storing everything (51 % of the gain here). */
+    @Test
+    void startsCountingOnceTheCacheIsFull() {
+        TraceBuffer trace = new TraceBuffer();
+        Random random = new Random(5);
+        for (int i = 0; i < 1_250_000; i++) {
+            double u = random.nextDouble();
+            long key = random.nextInt(100) < 45 ? 1_000_000_000L + i : (long) (800_000 * u * u * u);
+            trace.accept(i, 0, key, SIZE, 0);
+        }
+        int objects = 80_000, from = 1_000_000, to = 1_250_000;
+        double rule = hitRatio(trace, AdmissionPolicy.sketchThreshold(2), objects, from, to);
+        double everything = hitRatio(trace, AdmissionPolicy.always(), objects, from, to);
+        double both = hitRatio(trace, adaptive(objects), objects, from, to);
+        assertTrue(both - everything > 0.6 * (rule - everything), both + " between " + everything + " and " + rule);
+    }
 }
